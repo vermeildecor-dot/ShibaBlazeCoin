@@ -1,9 +1,9 @@
 // Blaze LaunchPad browser toolkit. Bundled to public/launchpad/lp.js (window.LP).
 import "./polyfill.mjs";
 import BN from "bn.js";
-import { Connection, Keypair, PublicKey, Transaction, VersionedTransaction, TransactionMessage, ComputeBudgetProgram } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, VersionedTransaction, TransactionMessage, ComputeBudgetProgram } from "@solana/web3.js";
 import { NATIVE_MINT, getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
-import { DynamicBondingCurveClient, deriveDbcPoolAddress, ActivationType, BaseFeeMode, buildCurve, CollectFeeMode, DammV2BaseFeeMode, DammV2DynamicFeeMode,
+import { DynamicBondingCurveClient, deriveDbcPoolAddress, deriveBaseKeyForLocker, deriveLockerEscrowAddress, ActivationType, BaseFeeMode, buildCurve, CollectFeeMode, DammV2BaseFeeMode, DammV2DynamicFeeMode,
   MigratedCollectFeeMode, MigrationFeeOption, MigrationOption, TokenDecimal, TokenType, TokenAuthorityOption } from "@meteora-ag/dynamic-bonding-curve-sdk";
 
 export const DBC = "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN";
@@ -93,6 +93,52 @@ export async function buildCreatorClaim({ creator, pool }) {
 export async function buildPartnerClaim({ feeClaimer, pool }) {
   const tx = await client.partner.claimPartnerTradingFee({ feeClaimer: pk(feeClaimer), payer: pk(feeClaimer), pool: pk(pool), maxBaseAmount: bn("18446744073709551615"), maxQuoteAmount: bn("18446744073709551615") });
   return finish(tx, feeClaimer);
+}
+
+// ---- the creator's 3% vesting (added 2026-12-09) ----
+// At graduation Meteora puts the creator's locked tokens in a Jupiter Lock escrow (program LocpQguc…, already in ALLOWED)
+// whose recipient is the pool's creator. Layout and instruction from the program's own on-chain IDL (locker 0.4.0):
+// VestingEscrow = 8-byte discriminator, recipient, token_mint, creator, base (32 bytes each), 4 flag bytes, 4 padding,
+// then u64s: cliff_time, frequency, cliff_unlock_amount, amount_per_period, number_of_period, total_claimed_amount,
+// vesting_start_time, cancelled_at. claim(max_amount: u64) pays whatever is unlocked and not yet claimed, up to max_amount.
+export const LOCKER = "LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn";
+const ESCROW_DISC = [244, 119, 183, 4, 73, 116, 135, 195], CLAIM_DISC = [62, 198, 214, 193, 213, 159, 108, 210];
+export const vestingEscrow = pool => deriveLockerEscrowAddress(deriveBaseKeyForLocker(pk(pool))).toBase58();
+// null before graduation (no escrow yet). Amounts are raw token units (6 decimals) as strings; times are unix seconds.
+export async function vestingInfo(pool, nowSec) {
+  const escrow = vestingEscrow(pool), acc = await conn.getAccountInfo(pk(escrow), "confirmed");
+  if (!acc || acc.data.length < 208 || !ESCROW_DISC.every((b, i) => acc.data[i] === b)) return null;
+  const d = acc.data, key = o => new PublicKey(d.subarray(o, o + 32)).toBase58();
+  const u = o => { let v = 0n; for (let i = 7; i >= 0; i--) v = (v << 8n) | BigInt(d[o + i]); return v; };
+  const v = { escrow, recipient: key(8), mint: key(40), cliffTime: u(144), frequency: u(152), cliffUnlock: u(160), perPeriod: u(168),
+    periods: u(176), claimed: u(184), start: u(192), cancelledAt: u(200) };
+  const now = BigInt(Math.floor(nowSec ?? Date.now() / 1000)), total = v.cliffUnlock + v.perPeriod * v.periods;
+  let done = 0n; if (now >= v.cliffTime && v.frequency > 0n) { done = (now - v.cliffTime) / v.frequency; if (done > v.periods) done = v.periods; }
+  const unlocked = now < v.cliffTime ? 0n : v.cliffUnlock + done * v.perPeriod;
+  const next = now < v.cliffTime ? (v.cliffUnlock > 0n ? v.cliffTime : v.cliffTime + v.frequency) // first unlock still ahead
+    : done >= v.periods ? null : v.cliffTime + (done + 1n) * v.frequency;
+  const s = x => x.toString();
+  return { escrow, recipient: v.recipient, mint: v.mint, total: s(total), unlocked: s(unlocked), claimed: s(v.claimed),
+    claimable: s(unlocked > v.claimed ? unlocked - v.claimed : 0n), periodsDone: Number(done), periods: Number(v.periods),
+    perPeriod: s(v.perPeriod), nextUnlock: next == null ? null : Number(next), start: Number(v.start), cancelled: v.cancelledAt > 0n };
+}
+// The recipient (the token's creator) claims everything unlocked so far into their own token account (made if missing).
+export async function buildVestingClaim({ recipient, pool }) {
+  const info = await vestingInfo(pool);
+  if (!info) throw new Error("This token has no vesting lock yet. It's created at graduation.");
+  if (info.recipient !== pk(recipient).toBase58()) throw new Error("Only the token's creator can claim its vested tokens.");
+  const mint = pk(info.mint), escrow = pk(info.escrow), me = pk(recipient), TOKEN = pk("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), prog = pk(LOCKER);
+  const escrowToken = getAssociatedTokenAddressSync(mint, escrow, true), myToken = getAssociatedTokenAddressSync(mint, me);
+  const [eventAuthority] = PublicKey.findProgramAddressSync([new TextEncoder().encode("__event_authority")], prog);
+  const data = new Uint8Array(16); data.set(CLAIM_DISC); data.fill(255, 8); // max_amount = u64 max: claim all that is unlocked
+  const tx = new Transaction();
+  tx.add(createAssociatedTokenAccountIdempotentInstruction(me, myToken, me, mint));
+  tx.add(new TransactionInstruction({ programId: prog, data: Buffer.from(data), keys: [
+    { pubkey: escrow, isSigner: false, isWritable: true }, { pubkey: escrowToken, isSigner: false, isWritable: true },
+    { pubkey: me, isSigner: true, isWritable: true }, { pubkey: myToken, isSigner: false, isWritable: true },
+    { pubkey: TOKEN, isSigner: false, isWritable: false }, { pubkey: eventAuthority, isSigner: false, isWritable: false },
+    { pubkey: prog, isSigner: false, isWritable: false }] }));
+  return finish(tx, recipient);
 }
 
 // "Graduate now": anyone can push a full curve into its locked pool. Returns 1 or 2 txs to sign in order.

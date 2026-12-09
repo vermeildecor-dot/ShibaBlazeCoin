@@ -215,7 +215,7 @@
       const unclaimed = Number(info.pool.creatorQuoteFee.toString());
       h += '<p style="margin-top:8px">🎉 You created this token. Your unclaimed trading fees: <b>' + sol(unclaimed, 6) + ' SOL</b></p>' +
         '<button class="btn btn-sm btn-fire" id="claimBtn" type="button"' + (unclaimed > 0 ? '' : ' disabled') + '>Claim my fees</button>' +
-        '<p class="muted" style="font-size:12px;margin-top:6px">Your 3% creator tokens unlock monthly for 6 months after graduation. Claim them on Meteora\'s locker once unlocked.</p>';
+        '<div id="vestBox" style="margin-top:12px"><p class="muted" style="font-size:12px">Your 3% creator tokens (30M $' + esc(t.symbol) + ') unlock monthly for 6 months after graduation. You claim them here once they unlock.</p></div>';
       if (!t.migrated) h += '<div class="devcall" id="devCall"><b><i class="hu" aria-hidden="true"></i>Give your followers a heads-up</b>' +
         '<p class="muted" style="font-size:13px;margin-top:4px">Tell them why you launched it and what\'s next.</p>' +
         '<button class="btn btn-sm btn-fire" type="button" id="devCallBtn" data-callme style="margin-top:8px"><i class="hu" aria-hidden="true"></i>Heads-up on my token</button>' +
@@ -223,11 +223,33 @@
     }
     $('mine').innerHTML = h; $('mine').hidden = false;
     if ($('claimBtn')) $('claimBtn').addEventListener('click', claim);
+    if (S.owner === t.creator) vesting();
     if ($('devCallBtn')) {
       const qs = new URLSearchParams(location.search);
       if (qs.get('new') && qs.get('hu') !== '1' && !devCallShown) { devCallShown = true; $('devCall').classList.add('glow'); $('devCall').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     }
     drawQuick();
+  }
+  // the creator's 3%: Jupiter Lock escrow made at graduation; recipient = creator (LP.vestingInfo / LP.buildVestingClaim)
+  async function vesting() {
+    let v = null; try { v = await LP.vestingInfo(t.pool); } catch (e) { return; } // RPC hiccup: keep the note, retry on next refresh
+    if (!v || !$('vestBox') || v.recipient !== S.owner) return;
+    const left = BigInt(v.total) - BigInt(v.claimed), can = BigInt(v.claimable) > 0n;
+    const when = v.nextUnlock ? new Date(v.nextUnlock * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    $('vestBox').innerHTML = '<b>🔒 Your vested tokens</b>' +
+      '<p class="muted" style="font-size:13px;margin-top:4px">' + big(tokens(v.claimed)) + ' of ' + big(tokens(v.total)) + ' claimed · ' + v.periodsDone + ' of ' + v.periods + ' monthly unlocks done' +
+      (v.nextUnlock ? ' · next unlock ' + esc(when) + ' (' + big(tokens(v.perPeriod)) + ')' : left > 0n ? '' : ' · all claimed 🎉') + '</p>' +
+      '<p style="margin-top:6px">Ready to claim: <b>' + big(tokens(v.claimable)) + ' $' + esc(t.symbol) + '</b></p>' +
+      '<button class="btn btn-sm btn-fire" id="vestBtn" type="button"' + (can ? '' : ' disabled') + '>Claim vested tokens</button>' +
+      '<p class="muted" style="font-size:12px;margin-top:6px">Held by Jupiter Lock. Only your wallet can receive them. Unclaimed tokens stay safe in the lock until you claim.</p>';
+    $('vestBtn').addEventListener('click', claimVested);
+  }
+  async function claimVested() {
+    if (busy) return; busy = true;
+    try { const tx = await LP.buildVestingClaim({ recipient: S.owner, pool: t.pool }); const sig = await signSend(tx, m => tMsg(m));
+      tMsg('<span class="ok">✅ Vested tokens claimed. <a href="https://solscan.io/tx/' + sig + '" target="_blank" rel="noopener">View</a></span>'); }
+    catch (e) { tMsg('<span class="bad">⚠️ ' + esc(e.message || e) + '</span>'); }
+    busy = false; chain();
   }
   async function claim() {
     if (busy) return; busy = true;

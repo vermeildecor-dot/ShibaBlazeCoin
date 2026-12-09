@@ -62,7 +62,7 @@ curl -s https://launchpad.shibablazecoin.io/launchpad/lp.js | sha256sum
 ```
 
 The two fingerprints match. At the time of publishing, both were
-`5564aab4e55c3698c7b27da7b74fc5aed3f728c69b8dd6a97c539eaecdd3522e`.
+`3e551e7c13ef081347905ec2e2076c238416d6f93bb42cddabb7b79c1886519e`.
 
 The files in `web/` are what the site serves:
 
