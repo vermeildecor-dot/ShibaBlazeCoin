@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token · Blaze LaunchPad</title>
+<meta name="description" content="Trade this token on its Blaze LaunchPad bonding curve.">
+<link rel="icon" type="image/svg+xml" href="/launchpad/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/launchpad/lp.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" id="home" href="/"><img src="/launchpad/logo.svg" alt=""><div><span>Blaze LaunchPad</span><small>by ShibaBlazeCoin</small></div></a>
+    <nav><span data-wallets></span><a class="btn btn-sm" id="launchBtn" href="/launchpad/create">🚀 Launch</a></nav>
+  </header>
+  <div id="err" class="card" hidden></div>
+  <div id="page" hidden>
+    <p class="card ok" id="newMsg" hidden></p>
+    <div class="top">
+      <img id="img" alt="">
+      <div class="t">
+        <h1 id="name" style="font-size:clamp(24px,5vw,36px)"></h1>
+        <div><b id="sym" style="color:var(--gold)"></b> <span id="state"></span></div>
+        <div class="tcall" id="tcall"></div>
+        <p id="desc" class="muted" style="margin-top:6px;white-space:pre-wrap"></p>
+        <div class="links" id="links"></div>
+        <div class="reacts" id="reacts"></div>
+        <p class="muted" style="margin-top:8px" id="creatorLine"></p>
+        <p class="muted" style="margin-top:4px">CA <span class="mono" id="ca"></span> <button class="btn btn-sm" id="copy" type="button">Copy</button></p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="colA">
+        <div class="card o1">
+          <div class="stats">
+            <div class="stat"><small>Price</small><b id="price">…</b></div>
+            <div class="stat"><small>Market cap</small><b id="mcap">…</b><small id="mcapSol" style="text-transform:none;letter-spacing:0"></small></div>
+            <div class="stat"><small>Trading fee now</small><b id="fee">…</b></div>
+          </div>
+          <div style="margin-top:12px"><b>Graduation</b> <span class="muted" id="progTxt"></span></div>
+          <div class="bar"><i id="progBar" style="width:0"></i></div>
+          <p class="muted" id="progNote" style="font-size:13px"></p>
+          <div id="gradBox" hidden style="margin-top:10px"><button class="btn btn-sm" id="gradBtn" type="button">🎓 Graduate now</button>
+            <span class="muted" style="font-size:12px">Meteora usually does this automatically within minutes. Anyone can press it (you pay the network fee). It can't change where the money goes.</span></div>
+        </div>
+
+        <div class="card o5">
+          <div class="ttabs" id="talkTabs"><button class="btn btn-sm on" type="button" data-talk="comments">💬 Comments</button><button class="btn btn-sm" type="button" data-talk="chat">🔒 Holder chat</button></div>
+          <div id="chatPane" hidden>
+            <p class="muted" style="font-size:12px;margin-bottom:8px">Live chat for people who hold this token (and its creator). Anyone can read. Posting checks your wallet's balance on-chain.</p>
+            <div class="chat" id="chat"><p class="muted">Loading…</p></div>
+            <form class="chatform" id="chatForm"><input id="chatIn" maxlength="200" placeholder="Holders only…" autocomplete="off"><button class="btn btn-sm btn-fire" id="chatGo" type="submit">Send</button></form>
+            <div class="msg" id="chatMsg"></div>
+          </div>
+          <div id="commentsPane">
+          <form id="cForm" style="margin-top:8px">
+            <textarea id="cBody" maxlength="280" placeholder="Say something (text only, 280 characters max)…" style="min-height:64px"></textarea>
+            <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-sm btn-fire" id="cGo" type="submit">Post</button>
+              <span class="muted" style="font-size:12px">Connecting your wallet signs you in for 7 days (free, not a transaction). Links in comments aren't clickable.</span></div>
+            <div class="msg" id="replyNote"></div>
+            <div class="msg" id="cMsg"></div>
+          </form>
+          <div id="comments" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="card o6">
+          <div class="ttabs" id="infoTabs">
+            <button class="btn btn-sm on" type="button" data-info="trades">🧾 Trades</button><button class="btn btn-sm" type="button" data-info="chart">📈 Chart</button>
+            <button class="btn btn-sm" type="button" data-info="holders">👥 Holders</button><button class="btn btn-sm" type="button" data-info="calls"><i class="hu" aria-hidden="true"></i>Heads-ups</button>
+          </div>
+          <div id="p-trades"><div id="trades" class="muted"></div>
+            <p class="muted" style="font-size:12px;margin-top:8px">Every trade is read from Solana, including bots that never visit this site. ⚡ sniper = bought in the first 2 minutes after launch.</p></div>
+          <div id="p-chart" hidden><iframe class="chart" id="chartFrame" title="Price chart" loading="lazy"></iframe>
+            <p class="muted" style="font-size:12px;margin-top:6px">Chart by DexScreener. New tokens can take a few minutes to show up.</p></div>
+          <div id="p-holders" hidden><div id="holders" class="muted">Loading…</div></div>
+          <div id="p-calls" hidden>
+            <p class="muted" style="font-size:13px">A heads-up is a public "I think this goes up", stamped with the market cap at that moment. Heads-ups stay up forever with their result, so good spotters build a track record. Creators can give their own token a heads-up too; those are marked 🛠️ Creator and don't count on the spotters leaderboard.</p>
+            <button class="btn btn-sm btn-fire" type="button" id="callBtn" style="margin-top:8px"><i class="hu" aria-hidden="true"></i>Heads-up!</button> <span class="msg" id="callMsg"></span>
+            <div id="calls" class="feed calls" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="colB">
+        <div class="card o2" id="tradeBox">
+          <div class="side"><button class="btn buy on" id="sBuy" type="button">Buy</button><button class="btn sell" id="sSell" type="button">Sell</button></div>
+          <label for="amt" id="amtLbl" style="margin-top:0">Amount (SOL)</label>
+          <input id="amt" inputmode="decimal" placeholder="0.1">
+          <div class="quick" id="quick"></div>
+          <label for="slip">Max price slippage</label>
+          <select id="slip"><option value="100">1%</option><option value="300" selected>3%</option><option value="500">5%</option><option value="1000">10%</option></select>
+          <div class="quote" id="quote"></div>
+          <div style="margin-top:12px" data-wallets></div>
+          <button class="btn btn-fire" id="tradeGo" type="button" style="width:100%;margin-top:10px">Buy</button>
+          <div class="msg" id="tMsg"></div>
+        </div>
+        <div class="card o2" id="gradTrade" hidden><b>🎓 Graduated: trade it right here</b>
+          <p class="muted" style="font-size:13px">This token now trades on its Meteora pool, with the liquidity locked forever. Swaps are routed by Jupiter and signed in your own wallet.</p>
+          <div id="jupiter-plugin" style="min-height:440px;margin-top:10px;border-radius:16px;overflow:hidden"><p class="muted">Loading swap…</p></div>
+          <p class="muted" style="font-size:12px;margin-top:8px">🔥 Includes the same 0.5% site fee as ShibaBlaze Swap; our share goes to the Buyback &amp; Burn wallet to buy back and burn $SBC.
+            Swap box didn't load? <a id="jupLink" target="_blank" rel="noopener">Open on Jupiter ↗</a></p></div>
+        <div class="card o3" id="mine" hidden></div>
+        <div class="card safe o4">
+          <b>✅ Safety facts (enforced by Meteora's program)</b>
+          <ul>
+            <li>Fixed supply of 1B. No one can mint more or freeze wallets.</li>
+            <li>Liquidity is locked forever at graduation.</li>
+            <li>Creator's 3% unlocks monthly over 6 months after graduation.</li>
+            <li>Launch fee starts at 90% and falls to 1% within about two minutes, so snipers pay.</li>
+          </ul>
+          <p class="muted" style="margin-top:6px;font-size:12px">These facts are about how the token works. They say nothing about whether the project is any good.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card risk">
+    <p><b>Crypto tokens and coins are very risky.</b> Anyone can launch a token here. Blaze LaunchPad does not check, endorse or vouch for this token, its creator, its links or its comments. Most new tokens lose most or all of their value.</p>
+    <p>Only use money you can afford to lose, and always do your own research.</p>
+  </div>
+  <footer>Blaze LaunchPad runs on Meteora's Dynamic Bonding Curve program. · <a href="https://shibablazecoin.io">ShibaBlazeCoin</a> · <a href="/launchpad/terms" data-terms>Terms</a></footer>
+</div>
+<script src="/launchpad/lp.js"></script>
+<script src="/launchpad/app.js"></script>
+<script>
+(function () {
+  const { $, esc, short, path, sol, big, ago, api, config, S, onWallet, signSend, tokenBalance, savedSession, authed, userLink, getMe, mc, sniperTag, followBtn } = BL;
+  $('home').href = path('/') || '/'; $('launchBtn').href = path('/create');
+  const mint = (location.pathname.match(/\/t\/([1-9A-HJ-NP-Za-km-z]{32,44})/) || [])[1];
+  let t = null, info = null, cfg = null, side = 'buy', threshold = 85e9, bal = 0n, qTimer = null, busy = false, nowMc = 0, last = null;
+  const fail = m => { $('err').hidden = false; $('err').innerHTML = '<span class="bad">⚠️ ' + esc(m) + '</span>'; };
+  const tMsg = h => { $('tMsg').innerHTML = h; };
+  const tokens = raw => Number(raw) / 1e6;
+
+  function header() {
+    document.title = t.name + ' ($' + t.symbol + ') · Blaze LaunchPad';
+    $('img').src = '/m/' + t.meta + '.img'; $('name').textContent = t.name; $('sym').textContent = '$' + t.symbol;
+    $('desc').textContent = t.description || ''; $('ca').textContent = mint;
+    $('tcall').innerHTML = t.migrated ? '' : '<button class="btn btn-fire btn-sm" type="button" data-callme><i class="hu" aria-hidden="true"></i>Heads-up!</button> <span class="muted" style="font-size:13px">Tell your followers why you like it</span>';
+    const L = []; // creator-set links only, checked by the server when saved (x.com / t.me / https)
+    if (t.twitter) L.push(['𝕏', t.twitter]); if (t.telegram) L.push(['Telegram', t.telegram]); if (t.youtube) L.push(['YouTube', t.youtube]); if (t.website) L.push(['Website', t.website]);
+    L.push(['Solscan', 'https://solscan.io/token/' + mint]);
+    $('links').innerHTML = L.map(([n, u]) => '<a class="btn btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc">' + esc(n) + ' ↗</a>').join('');
+    $('jupLink').href = 'https://jup.ag/swap/SOL-' + mint;
+  }
+  function creatorLine(c) {
+    $('creatorLine').innerHTML = 'Created by ' + userLink(t.creator) + ' · ' + c.launched + (c.launched == 1 ? ' launch' : ' launches') + ', ' + c.graduated + ' graduated · ' + ago(t.created) +
+      (c.serial ? ' <span class="badge b-flag" title="This wallet launched 3 or more tokens here and none graduated">⚠️ many launches, none graduated</span>' : '') +
+      (S.owner !== t.creator ? ' ' + followBtn(t.creator, c.isFollowing, c.followers) : ' <span class="muted">· ' + (c.followers || 0) + ' followers</span>');
+  }
+  function drawTrades(list) {
+    $('trades').innerHTML = list.length ? '<table style="width:100%;font-size:13px;border-collapse:collapse">' + list.map(x =>
+      '<tr><td style="padding:4px 0"><b class="' + (x.kind === 'buy' ? 'ok' : 'bad') + '">' + (x.kind === 'buy' ? 'Buy' : 'Sell') + '</b></td><td>' + userLink(x.wallet) + (x.sniper ? ' ' + sniperTag : '') + '</td><td style="text-align:right">' + sol(x.sol, 4) + ' SOL</td><td style="text-align:right">' + big(x.tokens / 1e6) + '</td><td style="text-align:right"><a href="https://solscan.io/tx/' + esc(x.sig) + '" target="_blank" rel="noopener">' + ago(x.created) + '</a></td></tr>').join('') + '</table>'
+      : 'No trades yet.';
+  }
+  async function chain() {
+    try { info = await LP.poolInfo(t.pool); } catch (e) { return; }
+    if (!info) return;
+    const p = info.pool, reserve = Number(p.quoteReserve.toString()), migrated = Number(p.isMigrated) === 1, progress = Number(p.migrationProgress);
+    const price = migrated ? ((await dammPrice()) || LP.priceSol(p)) : LP.priceSol(p);
+    $('price').textContent = price < 1e-6 ? price.toExponential(2) + ' SOL' : price.toFixed(9).replace(/0+$/, '') + ' SOL';
+    nowMc = price * 1e18; $('mcap').textContent = BL.mc(nowMc); $('mcapSol').textContent = BL.mc(nowMc) === BL.mcSol(nowMc) ? '' : BL.mcSol(nowMc); if (last) drawCalls(last.calls || []);
+    const pct = Math.min(100, reserve / threshold * 100);
+    $('progBar').style.width = pct.toFixed(1) + '%';
+    $('progTxt').textContent = migrated ? '· done' : '· ' + sol(reserve, 2) + ' / 85 SOL (' + pct.toFixed(1) + '%)';
+    $('state').innerHTML = migrated ? '<span class="pill p-grad">Graduated</span>' : (progress > 0 || reserve >= threshold) ? '<span class="pill p-wait">Graduating</span>' : '<span class="pill p-live">Live on curve</span>';
+    $('progNote').textContent = migrated ? 'This token moved to its Meteora pool. Liquidity is locked forever.' : reserve >= threshold ? 'The curve is full. Trading pauses briefly while it moves to its Meteora pool.' : 'When the curve reaches 85 SOL, it graduates to a Meteora pool with its liquidity locked forever.';
+    $('gradBox').hidden = migrated || reserve < threshold;
+    $('tradeBox').hidden = migrated || reserve >= threshold; $('gradTrade').hidden = !migrated; if (migrated) swapBox(mint);
+    // current fee: quote a small buy and compare
+    if (!migrated && reserve < threshold) {
+      try { const q = await LP.quote({ pool: t.pool, amount: 1e8, sell: false, info }); $('fee').textContent = (Number(q.fee) / 1e8 * 100).toFixed(2) + '%'; } catch (e) { $('fee').textContent = '—'; }
+    } else $('fee').textContent = migrated ? 'pool fee' : '—';
+    mine();
+  }
+  // graduated tokens: the ShibaBlaze Swap box (Jupiter's official plugin) right on this page, no redirect
+  let swapOn = false;
+  function swapBox(outMint) {
+    if (swapOn) return; swapOn = true;
+    const go = () => { $('jupiter-plugin').innerHTML = ''; window.Jupiter.init({
+      displayMode: 'integrated', integratedTargetId: 'jupiter-plugin', containerStyles: { borderRadius: '16px', overflow: 'hidden' },
+      defaultExplorer: 'Solscan', branding: { name: 'Blaze LaunchPad', logoUri: location.origin + '/launchpad/logo.svg' },
+      formProps: { initialInputMint: 'So11111111111111111111111111111111111111112', initialOutputMint: outMint, swapMode: 'ExactIn',
+        // same Jupiter referral as shibablazecoin.io/swap (owned by the Buyback & Burn wallet): 0.5% site fee
+        referralAccount: '7mzoJ1JCgrFt2Uh9cLccF2TytrMubdpiRSZ5QFuhQfm8', referralFee: 50 },
+    }); };
+    if (window.Jupiter && window.Jupiter.init) return go();
+    const s = document.createElement('script'); s.src = 'https://plugin.jup.ag/plugin-v1.js';
+    s.onload = () => { let n = 0; const t = setInterval(() => { if (window.Jupiter && window.Jupiter.init) { clearInterval(t); go(); } else if (++n > 40) clearInterval(t); }, 250); };
+    document.head.appendChild(s);
+  }
+  // graduated: the live price is in the token's Meteora pool (the curve's price stops at graduation)
+  const DAMM_V2 = 'cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG', DAMM_CFG = 'A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck', WSOL = 'So11111111111111111111111111111111111111112';
+  async function dammPrice() {
+    try {
+      const a = new LP.PublicKey(mint).toBytes(), b = new LP.PublicKey(WSOL).toBytes();
+      let c = 0; for (let i = 0; i < 32 && !c; i++) c = a[i] - b[i];
+      const [pda] = LP.PublicKey.findProgramAddressSync([new TextEncoder().encode('pool'), new LP.PublicKey(DAMM_CFG).toBytes(), c > 0 ? a : b, c > 0 ? b : a], new LP.PublicKey(DAMM_V2));
+      const r = await BL.rpc('getAccountInfo', [pda.toBase58(), { encoding: 'base64', commitment: 'confirmed' }]);
+      const d = r && r.value && BL.fromB64(r.value.data[0]); if (!d || d.length !== 1112) return 0;
+      let lo = 0n, hi = 0n; for (let i = 7; i >= 0; i--) { lo = (lo << 8n) | BigInt(d[456 + i]); hi = (hi << 8n) | BigInt(d[464 + i]); }
+      const sp = (Number(hi) * 2 ** 64 + Number(lo)) / 2 ** 64; return sp * sp * 1e-3; // SOL per token
+    } catch (e) { return 0; }
+  }
+  let devCallShown = false; // right after launching, point the creator at the call box once
+  async function mine() {
+    if (!S.owner || !info) { $('mine').hidden = true; return; }
+    bal = await tokenBalance(S.owner, mint);
+    let h = '<b>Your wallet</b><p class="muted">You hold ' + big(tokens(bal)) + ' $' + esc(t.symbol) + '</p>';
+    if (S.owner === t.creator) {
+      const unclaimed = Number(info.pool.creatorQuoteFee.toString());
+      h += '<p style="margin-top:8px">🎉 You created this token. Your unclaimed trading fees: <b>' + sol(unclaimed, 6) + ' SOL</b></p>' +
+        '<button class="btn btn-sm btn-fire" id="claimBtn" type="button"' + (unclaimed > 0 ? '' : ' disabled') + '>Claim my fees</button>' +
+        '<p class="muted" style="font-size:12px;margin-top:6px">Your 3% creator tokens unlock monthly for 6 months after graduation. Claim them on Meteora\'s locker once unlocked.</p>';
+      if (!t.migrated) h += '<div class="devcall" id="devCall"><b><i class="hu" aria-hidden="true"></i>Give your followers a heads-up</b>' +
+        '<p class="muted" style="font-size:13px;margin-top:4px">Tell them why you launched it and what\'s next.</p>' +
+        '<button class="btn btn-sm btn-fire" type="button" id="devCallBtn" data-callme style="margin-top:8px"><i class="hu" aria-hidden="true"></i>Heads-up on my token</button>' +
+        '<p class="muted" style="font-size:12px;margin-top:4px">Shows in the Heads-ups feed with a 🛠️ Creator badge, and in the alerts of everyone who follows you.</p></div>';
+    }
+    $('mine').innerHTML = h; $('mine').hidden = false;
+    if ($('claimBtn')) $('claimBtn').addEventListener('click', claim);
+    if ($('devCallBtn')) {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('new') && qs.get('hu') !== '1' && !devCallShown) { devCallShown = true; $('devCall').classList.add('glow'); $('devCall').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+    drawQuick();
+  }
+  async function claim() {
+    if (busy) return; busy = true;
+    try { const tx = await LP.buildCreatorClaim({ creator: S.owner, pool: t.pool }); const sig = await signSend(tx, m => tMsg(m));
+      tMsg('<span class="ok">✅ Fees claimed. <a href="https://solscan.io/tx/' + sig + '" target="_blank" rel="noopener">View</a></span>'); }
+    catch (e) { tMsg('<span class="bad">⚠️ ' + esc(e.message || e) + '</span>'); }
+    busy = false; chain();
+  }
+
+  // ---- trading ----
+  function drawQuick() {
+    $('quick').innerHTML = side === 'buy' ? ['0.1', '0.5', '1', '2'].map(v => '<button class="btn btn-sm" type="button" data-v="' + v + '">' + v + ' SOL</button>').join('')
+      : ['25', '50', '100'].map(v => '<button class="btn btn-sm" type="button" data-p="' + v + '">' + v + '%</button>').join('');
+  }
+  $('quick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v) $('amt').value = b.dataset.v; else $('amt').value = String(tokens(bal * BigInt(b.dataset.p) / 100n));
+    requote();
+  });
+  function setSide(s) {
+    side = s; $('sBuy').classList.toggle('on', s === 'buy'); $('sSell').classList.toggle('on', s === 'sell');
+    $('amtLbl').textContent = s === 'buy' ? 'Amount (SOL)' : 'Amount ($' + t.symbol + ')'; $('tradeGo').textContent = s === 'buy' ? 'Buy' : 'Sell';
+    $('amt').value = ''; $('quote').innerHTML = ''; drawQuick();
+  }
+  $('sBuy').addEventListener('click', () => setSide('buy')); $('sSell').addEventListener('click', () => setSide('sell'));
+  function raw() {
+    const v = Number(String($('amt').value).replace(/,/g, '')); if (!(v > 0)) return null;
+    return side === 'buy' ? Math.round(v * 1e9) : BigInt(Math.floor(v * 1e6));
+  }
+  let lastQ = null;
+  async function requote() {
+    clearTimeout(qTimer); lastQ = null;
+    const a = raw(); if (a == null) { $('quote').innerHTML = ''; return; }
+    qTimer = setTimeout(async () => {
+      try {
+        const q = await LP.quote({ pool: t.pool, amount: a.toString(), sell: side === 'sell', slippageBps: Number($('slip').value) });
+        lastQ = { q, a };
+        $('quote').innerHTML = side === 'buy'
+          ? 'You get ≈ <b>' + big(tokens(q.out)) + ' $' + esc(t.symbol) + '</b><br><span class="muted">At least ' + big(tokens(q.minOut)) + ' · fee ' + sol(q.fee, 6) + ' SOL</span>'
+          : 'You get ≈ <b>' + sol(q.out, 6) + ' SOL</b><br><span class="muted">At least ' + sol(q.minOut, 6) + ' SOL · fee included</span>';
+      } catch (e) { $('quote').innerHTML = '<span class="bad">' + esc(e.message === 'PoolIsCompleted' ? 'The curve is full.' : 'Could not get a price: ' + e.message) + '</span>'; }
+    }, 300);
+  }
+  $('amt').addEventListener('input', requote); $('slip').addEventListener('change', requote);
+  $('tradeGo').addEventListener('click', async () => {
+    if (busy) return;
+    if (!S.owner) return tMsg('<span class="bad">Connect a wallet first.</span>');
+    const a = raw(); if (a == null) return tMsg('<span class="bad">Enter an amount.</span>');
+    if (side === 'sell' && BigInt(a) > bal) return tMsg('<span class="bad">You hold ' + big(tokens(bal)) + ' $' + esc(t.symbol) + '.</span>');
+    busy = true; $('tradeGo').disabled = true;
+    try {
+      const q = await LP.quote({ pool: t.pool, amount: a.toString(), sell: side === 'sell', slippageBps: Number($('slip').value) });
+      const tx = await LP.buildSwap({ owner: S.owner, pool: t.pool, amount: a.toString(), minOut: q.minOut, sell: side === 'sell', referral: cfg.referral || null });
+      const sig = await signSend(tx, m => tMsg(m));
+      tMsg('<span class="ok">✅ Done. <a href="https://solscan.io/tx/' + sig + '" target="_blank" rel="noopener">View on Solscan</a></span>');
+      $('amt').value = ''; $('quote').innerHTML = '';
+      api('/api/lp/touch', { mint, sig }).then(loadComments).catch(() => {}); if (chatOn) loadChat();
+    } catch (e) { tMsg('<span class="bad">⚠️ ' + esc(e.message || e) + '</span>'); }
+    busy = false; $('tradeGo').disabled = false; chain();
+  });
+  $('gradBtn').addEventListener('click', async () => {
+    if (busy) return; if (!S.owner) return alert('Connect a wallet first.');
+    busy = true;
+    try { const steps = await LP.buildGraduate({ payer: S.owner, pool: t.pool });
+      for (let i = 0; i < steps.length; i++) await signSend(steps[i].tx, m => tMsg('Step ' + (i + 1) + ' of ' + steps.length + ': ' + m));
+      tMsg('<span class="ok">✅ Graduated.</span>'); api('/api/lp/touch', { mint }).catch(() => {}); }
+    catch (e) { tMsg('<span class="bad">⚠️ ' + esc(e.message || e) + '</span>'); }
+    busy = false; chain();
+  });
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(mint).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); }));
+
+  // ---- comments: replies (one level) and likes; one free sign-in covers them all ----
+  let liked = new Set(), replyTo = 0;
+  function oneComment(c, kids) {
+    const isLiked = liked.has(c.id);
+    return '<div class="cm"' + (c.parent_id ? ' style="margin-left:22px;border-left:2px solid var(--line);padding-left:10px"' : '') + '><div class="who">' + userLink(c.wallet) +
+      (c.is_creator ? '<span class="badge b-creator">Creator</span>' : '') + (c.holds_bp > 0 ? '<span class="badge b-hold">holds ' + (c.holds_bp / 100).toFixed(2) + '%</span>' : '') +
+      '<span>' + ago(c.created) + '</span></div><p>' + esc(c.body) + '</p>' +
+      '<div class="who" style="margin-top:4px"><button class="linkish" type="button" data-like="' + c.id + '" style="' + (isLiked ? 'color:var(--pink);text-decoration:none' : 'text-decoration:none') + '">' + (isLiked ? '♥' : '♡') + ' ' + (c.likes || 0) + '</button>' +
+      (c.parent_id ? '' : '<button class="linkish" type="button" data-reply="' + c.id + '" data-who="' + esc(short(c.wallet)) + '">reply</button>') +
+      '<button class="linkish" type="button" data-report="' + c.id + '">report</button></div></div>' + (kids || []).map(k => oneComment(k)).join('');
+  }
+  function drawComments(list) {
+    const kids = {}; list.filter(c => c.parent_id).forEach(c => (kids[c.parent_id] = kids[c.parent_id] || []).unshift(c));
+    const top = list.filter(c => !c.parent_id);
+    $('comments').innerHTML = top.length ? top.map(c => oneComment(c, kids[c.id])).join('') : '<p class="muted">No comments yet. Be the first.</p>';
+  }
+  function drawAll(d) {
+    last = d; liked = new Set(d.liked || []); drawComments(d.comments); drawTrades(d.trades || []); creatorLine(d.creator);
+    drawReacts(d.reactions || {}, d.myReaction || '', d.reactionSet || []); drawCalls(d.calls || []);
+  }
+  async function loadComments() {
+    try { drawAll(await getMe('/api/lp/token?mint=' + mint)); } catch (e) {}
+  }
+
+  // ---- reactions: one per wallet; tap again to take it back ----
+  let reactSet = [];
+  function drawReacts(counts, mine, set) {
+    if (set.length) reactSet = set;
+    $('reacts').innerHTML = reactSet.map(e => '<button class="btn btn-sm' + (mine === e ? ' on' : '') + '" type="button" data-react="' + e + '">' + e + ' ' + (counts[e] || 0) + '</button>').join('');
+  }
+  $('reacts').addEventListener('click', async e => {
+    const b = e.target.closest('[data-react]'); if (!b) return;
+    if (!S.owner) return alert('Connect a wallet to react.');
+    try { const out = await authed('/api/lp/react', { mint, emoji: b.dataset.react }); drawReacts(out.reactions, out.myReaction, []); }
+    catch (err) { alert(err.message || err); }
+  });
+
+  // ---- tabs ----
+  let chartLoaded = false, holdersAt = 0;
+  $('infoTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-info]'); if (!b) return;
+    $('infoTabs').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b));
+    ['trades', 'chart', 'holders', 'calls'].forEach(k => { $('p-' + k).hidden = k !== b.dataset.info; });
+    if (b.dataset.info === 'chart' && !chartLoaded) { chartLoaded = true; $('chartFrame').src = 'https://dexscreener.com/solana/' + mint + '?embed=1&theme=dark&trades=0&info=0'; }
+    if (b.dataset.info === 'holders' && Date.now() - holdersAt > 30000) loadHolders();
+  });
+
+  // ---- holders, with labels ----
+  const LBL = { curve: '📈 bonding curve', pool: '🏊 Meteora pool', locked: '🔒 locked (vesting)', creator: '👤 creator', sniper: '⚡ sniper' };
+  async function loadHolders() {
+    holdersAt = Date.now();
+    try {
+      const d = await api('/api/lp/holders?mint=' + mint);
+      $('holders').innerHTML = (d.warn ? '<div class="warn">⚠️ The top 10 ordinary wallets hold <b>' + (d.top10bp / 100).toFixed(1) + '%</b> of the supply. A few holders selling could move the price a lot.</div>' : '') +
+        (d.holders.length ? '<table class="htab">' + d.holders.map((x, i) => '<tr><td style="width:28px">' + (i + 1) + '</td><td>' + (['curve', 'pool', 'locked'].includes(x.label) ? '<span class="mono">' + esc(short(x.owner)) + '</span>' : userLink(x.owner)) +
+          (x.label ? ' <span class="badge ' + (x.label === 'sniper' ? 'b-snipe' : x.label === 'creator' ? 'b-creator' : 'b-lbl') + '">' + LBL[x.label] + '</span>' : '') + '</td><td>' + (x.bp / 100).toFixed(2) + '%</td></tr>').join('') + '</table>' : 'No holders yet.') +
+        '<p class="muted" style="font-size:12px;margin-top:8px">Top 20 token accounts, read from Solana. The bonding curve holds the tokens not sold yet.</p>';
+    } catch (e) { $('holders').innerHTML = '<span class="bad">⚠️ ' + esc(e.message) + '</span>'; }
+  }
+
+  // ---- calls, with receipts ----
+  function drawCalls(list) {
+    document.querySelector('[data-info=calls]').innerHTML = '<i class="hu" aria-hidden="true"></i>Heads-ups' + (list.length ? ' (' + (list.length >= 200 ? '200+' : list.length) + ')' : '');
+    $('calls').innerHTML = list.length ? list.map(c => {
+      const x = nowMc && c.mcap ? nowMc / c.mcap : 0;
+      return '<div class="fi"><span class="fw"><i class="hu" aria-hidden="true"></i>' + userLink(c.wallet) + (c.is_creator ? ' <span class="pill p-dev">🛠️ Creator</span>' : '') + (c.note ? ' <span class="muted">“' + esc(c.note) + '”</span>' : '') + ' heads-up at <b>' + mc(c.mcap) + '</b>' +
+        (x ? ' · now ' + mc(nowMc) + ' <span class="' + (x >= 1 ? 'up' : 'down') + '">' + x.toFixed(2) + 'x</span>' : '') + '</span><span class="muted fa">' + ago(c.created) + '</span></div>';
+    }).join('') : '<p class="muted">No heads-ups yet.</p>';
+  }
+  const openCall = () => BL.callSheet({ mint, name: t.name, symbol: t.symbol, meta: t.meta, mcap: nowMc || t.mcap });
+  $('callBtn').addEventListener('click', openCall);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-callme]')) openCall(); });
+  window.addEventListener('lp-called', () => loadComments());
+
+  // ---- holder-only chat ----
+  let chatOn = false, chatLast = 0, chatTimer = null;
+  $('talkTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-talk]'); if (!b) return;
+    $('talkTabs').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b));
+    chatOn = b.dataset.talk === 'chat'; $('chatPane').hidden = !chatOn; $('commentsPane').hidden = chatOn;
+    clearInterval(chatTimer); if (chatOn) { loadChat(); chatTimer = setInterval(() => { if (!document.hidden) loadChat(); }, 4000); }
+  });
+  async function loadChat() {
+    try {
+      const d = await api('/api/lp/chat?mint=' + mint + '&after=' + chatLast), box = $('chat');
+      if (!chatLast) box.innerHTML = d.messages.length ? '' : '<p class="muted" id="chatEmpty">No messages yet. Holders can start the chat.</p>';
+      if (d.messages.length && $('chatEmpty')) $('chatEmpty').remove();
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      d.messages.forEach(m => {
+        chatLast = Math.max(chatLast, m.id);
+        const el = document.createElement('div'); el.className = 'm';
+        el.innerHTML = '<div class="who">' + userLink(m.wallet) + (m.is_creator ? ' <span class="badge b-creator">Creator</span>' : '') + (m.holds_bp > 0 ? ' <span class="badge b-hold">' + (m.holds_bp / 100).toFixed(2) + '%</span>' : '') + ' · ' + ago(m.created) + '</div>' + esc(m.body);
+        box.appendChild(el);
+      });
+      if (d.messages.length && (atBottom || d.messages.length === box.children.length)) box.scrollTop = box.scrollHeight;
+    } catch (e) {}
+  }
+  $('chatForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = $('chatIn').value.trim(); if (!body) return;
+    if (!S.owner) return $('chatMsg').innerHTML = '<span class="bad">Connect a wallet to chat.</span>';
+    $('chatGo').disabled = true;
+    try { await authed('/api/lp/chat', { mint, body }); $('chatIn').value = ''; $('chatMsg').innerHTML = ''; await loadChat(); $('chat').scrollTop = $('chat').scrollHeight; }
+    catch (err) { $('chatMsg').innerHTML = '<span class="bad">⚠️ ' + esc(err.message || err) + '</span>'; }
+    $('chatGo').disabled = false;
+  });
+  function setReply(id, who) {
+    replyTo = id; $('cBody').placeholder = id ? 'Reply to ' + who + '…' : 'Say something (text only, 280 characters max)…';
+    $('replyNote').innerHTML = id ? 'Replying to <b>' + esc(who) + '</b> <button class="linkish" type="button" id="cancelReply">cancel</button>' : '';
+    if (id) $('cBody').focus();
+  }
+  $('comments').addEventListener('click', async e => {
+    const r = e.target.closest('[data-report]'), l = e.target.closest('[data-like]'), rp = e.target.closest('[data-reply]');
+    if (rp) return setReply(Number(rp.dataset.reply), rp.dataset.who);
+    if (l) {
+      if (!S.owner) return $('cMsg').innerHTML = '<span class="bad">Connect a wallet to like comments.</span>';
+      try { const out = await authed('/api/lp/like', { id: Number(l.dataset.like) }); out.liked ? liked.add(Number(l.dataset.like)) : liked.delete(Number(l.dataset.like));
+        l.innerHTML = (out.liked ? '♥' : '♡') + ' ' + out.likes; l.style.color = out.liked ? 'var(--pink)' : ''; }
+      catch (err) { $('cMsg').innerHTML = '<span class="bad">⚠️ ' + esc(err.message || err) + '</span>'; }
+      return;
+    }
+    if (!r) return;
+    if (!confirm('Report this comment as spam, a scam or abuse?')) return;
+    await api('/api/lp/report', { id: Number(r.dataset.report) }).catch(() => {}); r.textContent = 'reported'; r.disabled = true;
+  });
+  document.addEventListener('click', e => { if (e.target.id === 'cancelReply') setReply(0); });
+  $('cForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = $('cBody').value.trim().replace(/\s+/g, ' ');
+    if (!body) return;
+    if (!S.owner) return $('cMsg').innerHTML = '<span class="bad">Connect a wallet to comment.</span>';
+    $('cGo').disabled = true;
+    try {
+      await authed('/api/lp/comment', { mint, body, parent: replyTo });
+      $('cBody').value = ''; $('cMsg').innerHTML = ''; setReply(0); loadComments();
+    } catch (err) { $('cMsg').innerHTML = '<span class="bad">⚠️ ' + esc(err.message || err) + '</span>'; }
+    $('cGo').disabled = false;
+  });
+
+  onWallet(() => { mine(); loadComments(); });
+  window.addEventListener('lp-price', () => { if (t) chain(); });
+  (async () => {
+    if (!mint) return fail('No token address in the link.');
+    try {
+      cfg = await config();
+      const d = await getMe('/api/lp/token?mint=' + mint); t = d.token; threshold = d.threshold;
+      $('page').hidden = false; header(); drawAll(d); setSide('buy');
+      const sp = new URLSearchParams(location.search), nw = sp.get('new');
+      if (nw) { $('newMsg').hidden = false; $('newMsg').innerHTML = '🚀 Your token is live! Share this page.' + (nw.length > 40 ? ' <a href="https://solscan.io/tx/' + esc(nw) + '" target="_blank" rel="noopener">Launch transaction</a>' : '') +
+        (sp.get('hu') === '1' ? '<br>⚡ Your heads-up went out to your followers.' : sp.get('hu') === '0' ? '<br>Your heads-up did not go through. You can send it from the box below.' : ''); }
+      await chain();
+      setInterval(chain, 15000); setInterval(() => { if (!document.hidden) loadComments(); }, 15000);
+    } catch (e) { fail(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

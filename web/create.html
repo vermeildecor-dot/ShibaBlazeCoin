@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch a token · Blaze LaunchPad</title>
+<meta name="description" content="Launch a Solana token on Blaze LaunchPad: 0.03 SOL, sniper protection, liquidity locked forever at graduation, 50% of trading fees to the creator.">
+<link rel="canonical" href="https://launchpad.shibablazecoin.io/create">
+<link rel="icon" type="image/svg+xml" href="/launchpad/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/launchpad/lp.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <header>
+    <a class="brand" id="home" href="/"><img src="/launchpad/logo.svg" alt=""><div><span>Blaze LaunchPad</span><small>by ShibaBlazeCoin</small></div></a>
+    <nav data-wallets></nav>
+  </header>
+  <h1>Launch a token</h1>
+  <p class="lead">Your token goes live on a bonding curve right away. When buyers put 85 SOL into the curve, it graduates to a Meteora pool with its liquidity locked forever.</p>
+  <p id="closed" class="card" hidden>🛠️ <b>Blaze LaunchPad is opening soon.</b> Launching isn't available yet.</p>
+
+  <form class="card" id="f" autocomplete="off">
+    <div class="row">
+      <div><label for="name">Name</label><input id="name" maxlength="32" placeholder="Blaze Pup" required></div>
+      <div><label for="symbol">Ticker</label><input id="symbol" maxlength="10" placeholder="PUP" required></div>
+    </div>
+    <label for="desc">Description</label>
+    <textarea id="desc" maxlength="500" placeholder="What is it about? No links here (optional)"></textarea>
+    <label for="pic">Picture (PNG, JPG, GIF or WEBP)</label>
+    <div class="drop"><img id="picPrev" src="" alt=""><input id="pic" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></div>
+    <p class="muted" style="font-size:12px;margin-top:4px">Big pictures are shrunk to 512px in your browser. GIFs must already be under 300 KB.</p>
+    <p class="muted" style="margin-top:14px;font-size:13px;font-weight:600">Links (optional, shown on your token page)</p>
+    <div class="row">
+      <div><label for="x">𝕏 (Twitter)</label><input id="x" placeholder="https://x.com/yourtoken"></div>
+      <div><label for="tgl">Telegram</label><input id="tgl" placeholder="https://t.me/yourtoken"></div>
+    </div>
+    <div class="row">
+      <div><label for="web">Website</label><input id="web" placeholder="https://yourtoken.com"></div>
+      <div><label for="yt">YouTube channel</label><input id="yt" placeholder="https://youtube.com/@yourtoken"></div>
+    </div>
+
+    <div class="card safe" style="margin-top:16px">
+      <b>What's fixed for every token</b>
+      <ul>
+        <li>Supply: 1,000,000,000 tokens. The mint and freeze authorities are revoked at launch.</li>
+        <li>Fee: starts at 90% at launch to stop snipers, falls to 1% within about two minutes.</li>
+        <li>You get 50% of the trading fees. The LaunchPad keeps the other 50%, and half of that buys and burns $SBC.</li>
+        <li>You get 3% of supply. It's locked and unlocks monthly over 6 months after graduation.</li>
+        <li>Graduation at 85 SOL. The pool's liquidity is locked forever, and its fees are split between you and the LaunchPad.</li>
+        <li>Graduation fee 8% of the 85 SOL: 1.52% to you, 1.48% to the LaunchPad, and 5% for the 🔥 Blaze boost, which buys your token in its new pool and burns every token bought.</li>
+        <li>No dev buy: everyone, you included, buys on the same curve after launch.</li>
+      </ul>
+    </div>
+
+    <div class="hulaunch">
+      <label class="check"><input type="checkbox" id="huOn" checked> <span><b><i class="hu" aria-hidden="true"></i>Heads-up! at launch</b><br><span class="muted" style="font-size:13px">Your followers get it the moment your token goes live, and it shows in the Heads-ups feed with a 🛠️ Creator badge. Free and optional.</span></span></label>
+      <div id="huBox"><textarea id="huWhy" maxlength="280" rows="3" placeholder="Why should people look at it? (optional, no links)"></textarea><div class="scount"><span id="huN">0</span>/280</div></div>
+    </div>
+
+    <div class="sum" id="sum">
+      <div><span>Launch fee</span><span>0.03 SOL</span></div>
+      <div><span>Network + account rent</span><span>≈ 0.025 SOL</span></div>
+      <div><span>Total</span><span>≈ 0.055 SOL</span></div>
+    </div>
+
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="adult"> <span>I am 18 or older and I agree to the <a id="termsLink" href="/launchpad/terms" target="_blank" rel="noopener">Terms of Use</a>, including the rules for creators.</span></label>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="agree"> <span>I understand tokens are very risky. My token does not pretend to be another project, person or brand, and I'm not promising buyers any profit.</span></label>
+    <div style="margin-top:14px" data-wallets></div>
+    <div style="margin-top:12px"><button class="btn btn-fire" id="go" type="submit" style="width:100%">🚀 Launch</button></div>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <div class="card risk">
+    <p><b>Crypto tokens and coins are very risky.</b> Blaze LaunchPad doesn't check, endorse or vouch for any token. Most new tokens lose most or all of their value. Always do your own research.</p>
+  </div>
+  <footer>Blaze LaunchPad runs on Meteora's Dynamic Bonding Curve program. · <a href="https://shibablazecoin.io">ShibaBlazeCoin</a> · <a href="/launchpad/terms" data-terms>Terms</a></footer>
+</div>
+<script src="/launchpad/lp.js"></script>
+<script src="/launchpad/app.js"></script>
+<script>
+(function () {
+  const { $, esc, path, api, config, S, signSend, toB64 } = BL;
+  $('home').href = path('/') || '/';
+  let picB64 = '', cfg = null, busy = false;
+  const msg = h => { $('msg').innerHTML = h; };
+  config().then(c => { cfg = c; if (!c.open) { $('closed').hidden = false; $('go').disabled = true; } }).catch(e => msg('<span class="bad">⚠️ ' + esc(e.message) + '</span>'));
+
+  // shrink pictures in the browser (no upload of huge files); GIFs are kept as-is so they still animate
+  $('pic').addEventListener('change', async () => {
+    picB64 = ''; $('picPrev').src = '';
+    const f = $('pic').files[0]; if (!f) return;
+    try {
+      let bytes;
+      if (f.type === 'image/gif') bytes = new Uint8Array(await f.arrayBuffer());
+      else {
+        const img = await createImageBitmap(f), s = Math.min(1, 512 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const type = f.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        let blob = await new Promise(r => c.toBlob(r, type, 0.88));
+        if (blob.size > 300 * 1024) blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+        bytes = new Uint8Array(await blob.arrayBuffer());
+      }
+      if (bytes.length > 300 * 1024) throw new Error('That picture is still over 300 KB. Please pick a smaller one.');
+      picB64 = toB64(bytes); $('picPrev').src = URL.createObjectURL(new Blob([bytes])); saveDraft();
+    } catch (e) { msg('<span class="bad">⚠️ ' + esc(e.message || 'That picture could not be read.') + '</span>'); }
+  });
+  $('huOn').addEventListener('change', () => { $('huBox').hidden = !$('huOn').checked; });
+  $('huWhy').addEventListener('input', () => { $('huN').textContent = $('huWhy').value.length; });
+  // same rule as the server: no links in a heads-up (checked here so nobody finds out after paying for the launch)
+  const hasLink = s => /https?:|www\.|t\.me|discord\.gg|\b[a-z0-9-]+\.(com|io|xyz|net|org|app|fun|gg|me|co|ly|link|site)\b/i.test(s);
+  $('symbol').addEventListener('input', () => { $('symbol').value = $('symbol').value.toUpperCase().replace(/[^A-Z0-9$]/g, ''); });
+
+  // ---- phones can reload this page after a wallet approval (Phantom on Android especially). Everything the creator typed,
+  // the picture and the launch in progress are kept in this tab's sessionStorage so nothing is lost and a sent launch
+  // still gets listed. sessionStorage stays in this tab only and is cleared after a successful launch.
+  const FIELDS = ['name', 'symbol', 'desc', 'x', 'tgl', 'web', 'yt', 'huWhy'], CHECKS = ['huOn', 'adult', 'agree'];
+  // localStorage, not sessionStorage: Phantom on Android can close this tab after approving, and a reopened tab starts with empty sessionStorage
+  const ss = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  function saveDraft() {
+    const d = { pic: picB64 }; FIELDS.forEach(id => { d[id] = $(id).value; }); CHECKS.forEach(id => { d[id] = $(id).checked; });
+    ss.set('lpDraft', d);
+  }
+  (function restoreDraft() {
+    const d = ss.get('lpDraft'); if (!d) return;
+    FIELDS.forEach(id => { if (typeof d[id] === 'string') $(id).value = d[id]; }); CHECKS.forEach(id => { if (typeof d[id] === 'boolean') $(id).checked = d[id]; });
+    $('huBox').hidden = !$('huOn').checked; $('huN').textContent = $('huWhy').value.length;
+    if (d.pic) { picB64 = d.pic; try { $('picPrev').src = 'data:image/*;base64,' + d.pic; } catch (e) {} }
+  })();
+  $('f').addEventListener('input', saveDraft); $('f').addEventListener('change', e => { if (e.target.id !== 'pic') saveDraft(); });
+  // which step we were on, so a reload can say what happened (and tell the server, which only logs it)
+  const STEPS = { meta: 'saving your token details', sign: 'waiting for your wallet to approve the launch', send: 'sending the launch to Solana', record: 'adding it to the list' };
+  const step = k => { ss.set('lpStep', { k, t: Date.now() }); };
+  const diag = (k, extra) => { try { navigator.sendBeacon('/api/lp/diag', JSON.stringify({ step: k, extra: String(extra || '').slice(0, 120) })); } catch (e) {} };
+
+  // the heads-up right after a launch is signed with the new token's own key (it only ever exists in this page), so the
+  // creator's wallet isn't asked a second time. Must match lpLaunchCallText in src/launchpad.js.
+  async function launchProof(mintKey, mint, note) {
+    const time = Date.now(), seed = mintKey.secretKey.slice(0, 32);
+    const pkcs8 = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20, ...seed]);
+    const key = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'Ed25519' }, false, ['sign']);
+    const text = 'Blaze LaunchPad heads-up from the launch\nToken: ' + mint + '\nCreator: ' + S.owner + '\nNote: ' + note + '\nTime: ' + time;
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, new TextEncoder().encode(text)));
+    return { wallet: S.owner, time, proof: BL.toB64(sig) };
+  }
+  async function sendCall(p, why, mintKey) {
+    if (!BL.savedSession() && mintKey) {
+      try { return await api('/api/lp/call', { mint: p.mint, note: why, ...(await launchProof(mintKey, p.mint, why)) }); }
+      catch (e) { if (!/sign in/i.test(e.message || '')) throw e; }
+    }
+    return BL.authed('/api/lp/call', { mint: p.mint, note: why });
+  }
+  async function finishLaunch(p, sig, hu, why, mintKey) {
+    step('record'); msg('Launched! Adding it to the list…');
+    for (let i = 0; i < 6; i++) {
+      try { await api('/api/lp/record', { pool: p.pool, meta: p.meta }); break; }
+      catch (err) { if (i === 5) throw err; await new Promise(r => setTimeout(r, 2500)); }
+    }
+    ss.del('lpPending'); ss.del('lpStep'); ss.del('lpDraft');
+    let sent = '';
+    if (hu) {
+      msg('Launched! Sending your heads-up…');
+      for (let i = 0; i < 3 && !sent; i++) {
+        try { await sendCall(p, why, mintKey); sent = '1'; }
+        catch (err) { if (i === 2 || !/price/i.test(err.message || '')) { sent = '0'; break; } await new Promise(r => setTimeout(r, 2000)); }
+      }
+    }
+    location.href = path('/t/' + p.mint) + (sig ? '?new=' + encodeURIComponent(sig) : '?new=1') + (sent ? '&hu=' + sent : '');
+  }
+
+  // after a reload: finish a launch that reached Solana, or say plainly that nothing was sent
+  (async function resume() {
+    const st = ss.get('lpStep'), p = ss.get('lpPending');
+    if (st && Date.now() - st.t < 15 * 60 * 1000) diag('reloaded-during:' + st.k, navigator.userAgent);
+    if (!p || Date.now() - p.at > 15 * 60 * 1000) { ss.del('lpPending'); if (st) { ss.del('lpStep'); if (Date.now() - st.t < 15 * 60 * 1000) msg('<span class="bad">Your phone reloaded this page while ' + esc(STEPS[st.k] || 'launching') + '. Your details are still filled in. Press Launch again.</span>'); } return; }
+    busy = true; $('go').disabled = true;
+    msg('Checking whether your launch reached Solana…');
+    let live = false;
+    for (let i = 0; i < 6 && !live; i++) {
+      try { const r = await BL.rpc('getAccountInfo', [p.pool, { encoding: 'base64', commitment: 'confirmed' }]); live = !!(r && r.value); } catch (e) {}
+      if (!live) await new Promise(r => setTimeout(r, 2500));
+    }
+    if (live) { try { await finishLaunch(p, '', !!p.hu, p.why || ''); return; } catch (err) { msg('<span class="bad">⚠️ Your token launched, but listing it failed: ' + esc(err.message || err) + '. Reload this page to try again.</span>'); busy = false; return; } }
+    ss.del('lpPending'); ss.del('lpStep');
+    msg('<span class="bad">Your phone reloaded this page before the launch was sent, so nothing was charged. Your details are still filled in. Press Launch again.</span>');
+    cfg = cfg || await config().catch(() => null);
+    busy = false; $('go').disabled = !(cfg && cfg.open);
+  })();
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return;
+    if (!S.owner) return msg('<span class="bad">Connect your wallet first (just above the Launch button).</span>');
+    if (!picB64) return msg('<span class="bad">Pick a picture.</span>');
+    if (!$('adult').checked || !$('agree').checked) return msg('<span class="bad">Please tick both boxes first.</span>');
+    const hu = $('huOn').checked, why = $('huWhy').value;
+    if (hasLink($('desc').value)) return msg('<span class="bad">Links aren\'t allowed in the description. Put them in the X, Telegram, website and YouTube boxes instead.</span>');
+    if (hu && hasLink(why)) return msg('<span class="bad">Links aren\'t allowed in a heads-up. Put your links in the boxes above instead.</span>');
+    busy = true; $('go').disabled = true; saveDraft(); let mk = null;
+    try {
+      step('meta'); msg('Saving your name, picture and links…');
+      const meta = await api('/api/lp/meta', { name: $('name').value, symbol: $('symbol').value, description: $('desc').value,
+        twitter: $('x').value, telegram: $('tgl').value, website: $('web').value, youtube: $('yt').value, image: picB64, terms: 1 });
+      msg('Building the launch…');
+      const { tx, mint, pool, mintKey } = await LP.buildLaunch({ creator: S.owner, config: cfg.config, name: meta.name, symbol: meta.symbol, uri: meta.uri }); mk = mintKey;
+      const pend = { mint, pool, meta: meta.id, at: Date.now(), hu, why }; // heads-up choice kept so a reopened page can still send it
+      ss.set('lpPending', pend); step('sign');
+      // Every wallet signs first; the page then adds the new token's signature and sends it. Never pre-sign: both Phantom
+      // and Solflare flag launches that arrive already signed (tested 2026-12-07; a Phantom-phone pre-sign path was tried
+      // and brought Phantom's "malicious" warning back, so it was removed).
+      const sig = await signSend(tx, m => { if (/^Sending/.test(m)) step('send'); msg(m); }, { addSigner: b => LP.addMintSignature(b, mintKey) });
+      await finishLaunch(pend, sig, hu, why, mintKey);
+    } catch (err) {
+      const p = ss.get('lpPending');
+      if (p) { // the wallet may have sent it even though the page heard nothing back: check before saying it failed
+        let live = false;
+        try { const r = await BL.rpc('getAccountInfo', [p.pool, { encoding: 'base64', commitment: 'confirmed' }]); live = !!(r && r.value); } catch (e) {}
+        if (live) { try { await finishLaunch(p, '', hu, why, mk); return; } catch (e2) { err = e2; } }
+      }
+      if (!/^Sent, but not confirmed/.test((err && err.message) || '')) ss.del('lpPending'); // a sent launch stays pending so a reload can still list it
+      ss.del('lpStep'); diag('error', err && err.message);
+      msg('<span class="bad">⚠️ ' + esc(err.message || err) + '</span>');
+    }
+    busy = false; $('go').disabled = !(cfg && cfg.open);
+  });
+})();
+</script>
+</body>
+</html>

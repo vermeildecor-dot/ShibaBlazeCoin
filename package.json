@@ -1,0 +1,21 @@
+{
+  "name": "launchpad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blaze LaunchPad browser code: builds and checks every transaction launchpad.shibablazecoin.io asks a wallet to sign",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "esbuild client/lp-src.mjs --bundle --minify --format=iife --global-name=LP --platform=browser --target=es2020 --define:process.env.NODE_ENV=\\\"production\\\" --outfile=dist/lp.js"
+  },
+  "dependencies": {
+    "@meteora-ag/cp-amm-sdk": "^1.5.1",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.1",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bn.js": "^5.2.5"
+  },
+  "devDependencies": {
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2"
+  }
+}
