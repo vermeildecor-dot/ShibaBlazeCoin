@@ -249,6 +249,19 @@
   const usdShort = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(0);
   const mcSol = lamports => { const s = Number(lamports) / 1e9; return (s >= 1000 ? (s / 1000).toFixed(1) + 'K' : s.toFixed(s >= 100 ? 0 : 1)) + ' SOL'; };
   const mc = lamports => solUsd ? '$' + usdShort(Number(lamports) / 1e9 * solUsd) : mcSol(lamports);
+  // tiny prices the way DEX screens show them: 0.000001898 → 0.0₅1898 (the small number counts the zeros after "0.")
+  const SUB = '₀₁₂₃₄₅₆₇₈₉';
+  const tiny = n => {
+    n = Number(n); if (!(n > 0)) return '0';
+    if (n >= 1) return n.toLocaleString(undefined, { maximumFractionDigits: 4 });
+    if (n >= 0.0001) return n.toPrecision(4).replace(/0+$/, '').replace(/\.$/, '');
+    let z = Math.ceil(-Math.log10(n)) - 1, d = Math.round(n * 10 ** (z + 4)); // z = zeros after "0.", d = 4 significant digits
+    if (d >= 10000) { z--; d = Math.round(d / 10); } // rounded up to the next power of ten
+    const digits = String(d); // always 4 digits, so axis labels line up
+    return '0.0' + String(z).split('').map(d => SUB[d]).join('') + digits;
+  };
+  // a token's price (SOL per whole token): in dollars when we know SOL's price, else in SOL
+  const priceUsd = solPer => solUsd ? '$' + tiny(solPer * solUsd) : tiny(solPer) + ' SOL';
   const sniperTag = '<span class="badge b-snipe" title="Bought in the first 2 minutes after launch">⚡ sniper</span>';
 
   // ---- follow buttons (any element with data-follow="<wallet>") ----
@@ -498,5 +511,5 @@
   if (document.body) navHeader(); else document.addEventListener('DOMContentLoaded', navHeader);
   if (document.body) gate(); else document.addEventListener('DOMContentLoaded', gate);
 
-  window.BL = { $, esc, short, ADDR, BASE, path, sol, big, ago, api, rpc, config, S, onWallet: f => S.listeners.push(f), signSend, signText, tokenBalance, fromB64, toB64, session, savedSession, authed, userLink, getMe, mc, mcSol, sniperTag, followBtn, bell, callSheet, callBtn, toast, popsOn, setPops, showBatch, dmKeys, dmEnc, dmDec, dmHasLink, dmReportKey, avatarOf, drawWallets };
+  window.BL = { $, esc, short, ADDR, BASE, path, sol, big, ago, api, rpc, config, S, tiny, priceUsd, solUsd: () => solUsd, onWallet: f => S.listeners.push(f), signSend, signText, tokenBalance, fromB64, toB64, session, savedSession, authed, userLink, getMe, mc, mcSol, sniperTag, followBtn, bell, callSheet, callBtn, toast, popsOn, setPops, showBatch, dmKeys, dmEnc, dmDec, dmHasLink, dmReportKey, avatarOf, drawWallets };
 })();

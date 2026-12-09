@@ -27,6 +27,7 @@
         <div class="tcall" id="tcall"></div>
         <p id="desc" class="muted" style="margin-top:6px;white-space:pre-wrap"></p>
         <div class="links" id="links"></div>
+        <div class="links" id="share" style="margin-top:6px"></div>
         <div class="reacts" id="reacts"></div>
         <p class="muted" style="margin-top:8px" id="creatorLine"></p>
         <p class="muted" style="margin-top:4px">CA <span class="mono" id="ca"></span> <button class="btn btn-sm" id="copy" type="button">Copy</button></p>
@@ -70,13 +71,22 @@
 
         <div class="card o6">
           <div class="ttabs" id="infoTabs">
-            <button class="btn btn-sm on" type="button" data-info="trades">🧾 Trades</button><button class="btn btn-sm" type="button" data-info="chart">📈 Chart</button>
+            <button class="btn btn-sm on" type="button" data-info="chart">📈 Chart</button><button class="btn btn-sm" type="button" data-info="trades">🧾 Trades</button>
             <button class="btn btn-sm" type="button" data-info="holders">👥 Holders</button><button class="btn btn-sm" type="button" data-info="calls"><i class="hu" aria-hidden="true"></i>Heads-ups</button>
           </div>
-          <div id="p-trades"><div id="trades" class="muted"></div>
+          <div id="p-trades" hidden><div id="trades" class="muted"></div>
             <p class="muted" style="font-size:12px;margin-top:8px">Every trade is read from Solana, including bots that never visit this site. ⚡ sniper = bought in the first 2 minutes after launch.</p></div>
-          <div id="p-chart" hidden><iframe class="chart" id="chartFrame" title="Price chart" loading="lazy"></iframe>
-            <p class="muted" style="font-size:12px;margin-top:6px">Chart by DexScreener. New tokens can take a few minutes to show up.</p></div>
+          <div id="p-chart">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+              <span id="cRes" style="display:flex;gap:4px;flex-wrap:wrap"></span>
+              <span id="cMode" style="display:flex;gap:4px;margin-left:auto"><button class="btn btn-sm on" type="button" data-cm="price">Price</button><button class="btn btn-sm" type="button" data-cm="mcap">MCap</button></span>
+            </div>
+            <div style="position:relative">
+              <canvas id="chartCv" role="img" aria-label="Price chart" style="width:100%;height:340px;display:block;border-radius:16px;background:var(--card);touch-action:pan-y;cursor:crosshair"></canvas>
+              <div id="cTip" hidden style="position:absolute;top:8px;left:8px;padding:6px 8px;border-radius:10px;background:rgba(20,10,36,.92);border:1px solid rgba(255,255,255,.12);font-size:12px;line-height:1.45;pointer-events:none"></div>
+              <div id="cEmpty" hidden class="muted" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">No trades yet. The chart starts with the first buy.</div>
+            </div>
+            <p class="muted" style="font-size:12px;margin-top:6px">Built live from every trade on Solana, bots included. Dollar values use SOL's price now.</p></div>
           <div id="p-holders" hidden><div id="holders" class="muted">Loading…</div></div>
           <div id="p-calls" hidden>
             <p class="muted" style="font-size:13px">A heads-up is a public "I think this goes up", stamped with the market cap at that moment. Heads-ups stay up forever with their result, so good spotters build a track record. Creators can give their own token a heads-up too; those are marked 🛠️ Creator and don't count on the spotters leaderboard.</p>
@@ -92,6 +102,7 @@
           <div id="feeWarn" role="status" aria-live="polite" hidden style="margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,63,164,.55);background:rgba(255,63,164,.12);font-size:14px;line-height:1.4"></div>
           <label for="amt" id="amtLbl" style="margin-top:0">Amount (SOL)</label>
           <input id="amt" inputmode="decimal" placeholder="0.1">
+          <div class="muted" id="balLine" style="font-size:13px;margin-top:6px" hidden></div>
           <div class="quick" id="quick"></div>
           <label for="slip">Max price slippage</label>
           <select id="slip"><option value="100">1%</option><option value="300" selected>3%</option><option value="500">5%</option><option value="1000">10%</option></select>
@@ -147,6 +158,18 @@
     L.push(['Solscan', 'https://solscan.io/token/' + mint]);
     $('links').innerHTML = L.map(([n, u]) => '<a class="btn btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc">' + esc(n) + ' ↗</a>').join('');
     $('jupLink').href = 'https://jup.ag/swap/SOL-' + mint;
+    // share: the link previews as the token's own card (name, picture, market cap) on Telegram / X / Discord
+    const link = location.origin + path('/t/' + mint), text = '$' + t.symbol + ' (' + t.name + ') on Blaze LaunchPad · sniper-protected launch · DYOR';
+    $('share').innerHTML = '<span class="muted" style="font-size:13px;align-self:center">Share:</span> ' +
+      (navigator.share ? '<button class="btn btn-sm" type="button" data-sh="native">📤 Share</button> ' : '') +
+      '<a class="btn btn-sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(link) + '">𝕏 Post</a> ' +
+      '<a class="btn btn-sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text) + '">✈️ Telegram</a> ' +
+      '<button class="btn btn-sm" type="button" data-sh="copy">🔗 Copy link</button>';
+    $('share').onclick = async e => {
+      const b = e.target.closest('[data-sh]'); if (!b) return;
+      if (b.dataset.sh === 'native') { try { await navigator.share({ title: t.name + ' ($' + t.symbol + ')', text, url: link }); } catch (er) {} return; }
+      try { await navigator.clipboard.writeText(link); b.textContent = '✅ Copied'; setTimeout(() => { b.textContent = '🔗 Copy link'; }, 2000); } catch (er) { prompt('Copy this link:', link); }
+    };
   }
   function creatorLine(c) {
     $('creatorLine').innerHTML = 'Created by ' + userLink(t.creator) + ' · ' + c.launched + (c.launched == 1 ? ' launch' : ' launches') + ', ' + c.graduated + ' graduated · ' + ago(t.created) +
@@ -163,7 +186,9 @@
     if (!info) return;
     const p = info.pool, reserve = Number(p.quoteReserve.toString()), migrated = Number(p.isMigrated) === 1, progress = Number(p.migrationProgress);
     const price = migrated ? ((await dammPrice()) || LP.priceSol(p)) : LP.priceSol(p);
-    $('price').textContent = price < 1e-6 ? price.toExponential(2) + ' SOL' : price.toFixed(9).replace(/0+$/, '') + ' SOL';
+    // price per token in dollars (SOL underneath); falls back to SOL until SOL's dollar price has loaded
+    $('price').innerHTML = esc(BL.priceUsd(price)) + (BL.solUsd() ? '<small style="display:block;text-transform:none;letter-spacing:0">' + esc(BL.tiny(price)) + ' SOL</small>' : '');
+    spotSol = price; if (chartOn) drawChart();
     nowMc = price * 1e18; $('mcap').textContent = BL.mc(nowMc); $('mcapSol').textContent = BL.mc(nowMc) === BL.mcSol(nowMc) ? '' : BL.mcSol(nowMc); if (last) drawCalls(last.calls || []);
     const pct = Math.min(100, reserve / threshold * 100);
     $('progBar').style.width = pct.toFixed(1) + '%';
@@ -209,8 +234,8 @@
   }
   let devCallShown = false; // right after launching, point the creator at the call box once
   async function mine() {
-    if (!S.owner || !info) { $('mine').hidden = true; return; }
-    bal = await tokenBalance(S.owner, mint);
+    if (!S.owner || !info) { $('mine').hidden = true; solBal = null; drawQuick(); return; }
+    bal = await tokenBalance(S.owner, mint); solBalance();
     let h = '<b>Your wallet</b><p class="muted">You hold ' + big(tokens(bal)) + ' $' + esc(t.symbol) + '</p>';
     if (S.owner === t.creator) {
       const unclaimed = Number(info.pool.creatorQuoteFee.toString());
@@ -263,15 +288,43 @@
   }
 
   // ---- trading ----
+  // SOL kept back for network fees and the token account's rent when buying (Max leaves this much in the wallet)
+  const SOL_KEEP = 0.01e9;
+  let solBal = null;
+  async function solBalance() {
+    if (!S.owner) { solBal = null; drawBal(); return; }
+    try { solBal = Number((await BL.rpc('getBalance', [S.owner, { commitment: 'confirmed' }])).value); } catch (e) {}
+    drawBal();
+  }
+  function drawBal() {
+    const show = !!S.owner && (side === 'sell' || solBal != null);
+    $('balLine').hidden = !show; if (!show) return;
+    $('balLine').innerHTML = 'Balance: <b>' + (side === 'buy' ? sol(solBal, 4) + ' SOL' : big(tokens(bal)) + ' $' + esc(t.symbol)) + '</b>';
+  }
   function drawQuick() {
-    $('quick').innerHTML = side === 'buy' ? ['0.1', '0.5', '1', '2'].map(v => '<button class="btn btn-sm" type="button" data-v="' + v + '">' + v + ' SOL</button>').join('')
-      : ['25', '50', '100'].map(v => '<button class="btn btn-sm" type="button" data-p="' + v + '">' + v + '%</button>').join('');
+    $('quick').innerHTML = side === 'buy' ? ['0.1', '0.5', '1', '2'].map(v => '<button class="btn btn-sm" type="button" data-v="' + v + '">' + v + ' SOL</button>').join('') +
+        (S.owner ? '<button class="btn btn-sm" type="button" data-max="1" title="Your SOL minus 0.01 kept for network fees">Max</button>' : '')
+      : ['25', '50', '100'].map(v => '<button class="btn btn-sm" type="button" data-p="' + v + '">' + (v === '100' ? 'Max' : v + '%') + '</button>').join('');
+    drawBal();
   }
   $('quick').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.v) $('amt').value = b.dataset.v; else $('amt').value = String(tokens(bal * BigInt(b.dataset.p) / 100n));
+    if (b.dataset.max) {
+      if (solBal == null) return tMsg('<span class="muted">Reading your balance… try again in a second.</span>');
+      const m = solBal - SOL_KEEP; if (m <= 0) return tMsg('<span class="bad">Not enough SOL to buy. Keep about 0.01 SOL for network fees.</span>');
+      $('amt').value = String(Math.floor(m / 1e5) / 1e4); // round down to 0.0001 SOL
+    } else if (b.dataset.v) $('amt').value = b.dataset.v; else $('amt').value = String(tokens(bal * BigInt(b.dataset.p) / 100n));
     requote();
   });
+  // buys: stop before the wallet opens if the SOL isn't there (the wallet's own error is vague)
+  const shortOfSol = a => side === 'buy' && solBal != null && a + 0.003e9 > solBal;
+  // price impact: the average price of this trade vs the curve's price now, fee left out (the fee is shown separately)
+  function impactOf(q, a) {
+    if (!info) return 0;
+    const spot = LP.priceSol(info.pool); if (!(spot > 0)) return 0;
+    if (side === 'buy') { const got = Number(q.out) / 1e6; return got > 0 ? ((Number(a) - Number(q.fee)) / 1e9 / got) / spot - 1 : 0; }
+    const sold = Number(a) / 1e6; return sold > 0 ? 1 - ((Number(q.out) + Number(q.fee)) / 1e9 / sold) / spot : 0;
+  }
   function setSide(s) {
     side = s; $('sBuy').classList.toggle('on', s === 'buy'); $('sSell').classList.toggle('on', s === 'sell');
     $('amtLbl').textContent = s === 'buy' ? 'Amount (SOL)' : 'Amount ($' + t.symbol + ')'; $('tradeGo').textContent = s === 'buy' ? 'Buy' : 'Sell';
@@ -286,13 +339,18 @@
   async function requote() {
     clearTimeout(qTimer); lastQ = null;
     const a = raw(); if (a == null) { $('quote').innerHTML = ''; return; }
+    if (shortOfSol(a)) { $('quote').innerHTML = '<span class="bad">Not enough SOL. You have ' + sol(solBal, 4) + ' SOL; keep about 0.01 SOL for network fees.</span>'; return; }
     qTimer = setTimeout(async () => {
       try {
         const q = await LP.quote({ pool: t.pool, amount: a.toString(), sell: side === 'sell', slippageBps: Number($('slip').value) });
         lastQ = { q, a };
-        $('quote').innerHTML = side === 'buy'
+        const imp = impactOf(q, a) * 100, impTxt = imp >= 0.1 ? imp.toFixed(imp >= 10 ? 0 : 1) + '%' : 'under 0.1%';
+        const impLine = imp >= 15 ? '<br><span class="bad">⚠️ Price impact ' + impTxt + ': this ' + side + ' moves the price a lot. A smaller amount gets a better average price.</span>'
+          : imp >= 5 ? '<br><span style="color:var(--gold)">⚠️ Price impact ' + impTxt + '. A smaller amount gets a better average price.</span>'
+          : '<br><span class="muted">Price impact ' + impTxt + '</span>';
+        $('quote').innerHTML = (side === 'buy'
           ? 'You get ≈ <b>' + big(tokens(q.out)) + ' $' + esc(t.symbol) + '</b><br><span class="muted">At least ' + big(tokens(q.minOut)) + ' · fee ' + sol(q.fee, 6) + ' SOL</span>'
-          : 'You get ≈ <b>' + sol(q.out, 6) + ' SOL</b><br><span class="muted">At least ' + sol(q.minOut, 6) + ' SOL · fee included</span>';
+          : 'You get ≈ <b>' + sol(q.out, 6) + ' SOL</b><br><span class="muted">At least ' + sol(q.minOut, 6) + ' SOL · fee included</span>') + impLine;
       } catch (e) { $('quote').innerHTML = '<span class="bad">' + esc(e.message === 'PoolIsCompleted' ? 'The curve is full.' : 'Could not get a price: ' + e.message) + '</span>'; }
     }, 300);
   }
@@ -324,6 +382,7 @@
     if (!S.owner) return tMsg('<span class="bad">Connect a wallet first.</span>');
     const a = raw(); if (a == null) return tMsg('<span class="bad">Enter an amount.</span>');
     if (side === 'sell' && BigInt(a) > bal) return tMsg('<span class="bad">You hold ' + big(tokens(bal)) + ' $' + esc(t.symbol) + '.</span>');
+    if (shortOfSol(a)) return tMsg('<span class="bad">Not enough SOL. You have ' + sol(solBal, 4) + ' SOL; keep about 0.01 SOL for network fees.</span>');
     const lf = side === 'buy' ? launchFee() : null;
     if (lf && lf.pct >= 5 && !confirm('The launch fee is ' + lf.pct.toFixed(0) + '% right now (sniper protection), so about ' + lf.pct.toFixed(0) + '% of this buy goes to fees.\n\nIt drops to 1% in ' + mmss(lf.left) + '. Buy anyway?')) return;
     busy = true; $('tradeGo').disabled = true;
@@ -386,12 +445,12 @@
   });
 
   // ---- tabs ----
-  let chartLoaded = false, holdersAt = 0;
+  let holdersAt = 0;
   $('infoTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-info]'); if (!b) return;
     $('infoTabs').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b));
     ['trades', 'chart', 'holders', 'calls'].forEach(k => { $('p-' + k).hidden = k !== b.dataset.info; });
-    if (b.dataset.info === 'chart' && !chartLoaded) { chartLoaded = true; $('chartFrame').src = 'https://dexscreener.com/solana/' + mint + '?embed=1&theme=dark&trades=0&info=0'; }
+    chartOn = b.dataset.info === 'chart'; if (chartOn) { drawChart(); if (Date.now() - chartAt > 10000) loadChart(); }
     if (b.dataset.info === 'holders' && Date.now() - holdersAt > 30000) loadHolders();
   });
 
@@ -487,6 +546,88 @@
     $('cGo').disabled = false;
   });
 
+  // ---- our own price chart (added 2026-12-09): candles built in the browser from /api/lp/chart (every recorded trade,
+  // launch fee taken out) plus the curve's live price for the newest candle. No outside service, so it loads instantly.
+  let chartOn = true, chartPts = null, chartAt = 0, cRes = 0, cMode = 'price', spotSol = 0, cHover = -1, cLast = null;
+  const RES = [[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1D']];
+  $('cRes').innerHTML = '<button class="btn btn-sm on" type="button" data-cr="0">Auto</button>' + RES.map(([s, n]) => '<button class="btn btn-sm" type="button" data-cr="' + s + '">' + n + '</button>').join('');
+  $('cRes').addEventListener('click', e => { const b = e.target.closest('[data-cr]'); if (!b) return; cRes = Number(b.dataset.cr); $('cRes').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b)); drawChart(); });
+  $('cMode').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (!b) return; cMode = b.dataset.cm; $('cMode').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b)); drawChart(); });
+  async function loadChart() {
+    try { const r = await fetch('/api/lp/chart?mint=' + mint); const j = await r.json(); if (Array.isArray(j.pts)) { chartPts = j.pts; chartAt = Date.now(); drawChart(); } } catch (e) {}
+  }
+  function candles() {
+    const pts = chartPts || []; if (!pts.length) return null;
+    const now = Math.floor(Date.now() / 1000), span = Math.max(60, now - pts[0][0]);
+    const step = cRes || (RES.find(([s]) => span / s <= 80) || RES[RES.length - 1])[0];
+    const out = []; let cur = null;
+    const open = (b, prev) => ({ t: b, o: prev, h: prev, l: prev, c: prev, v: 0, buys: 0, sells: 0 });
+    for (const [ts, p, lam, buy] of pts) {
+      const b = ts - ts % step;
+      if (!cur) cur = open(b, p);
+      while (cur.t < b) { out.push(cur); cur = open(cur.t + step, cur.c); } // quiet stretches: flat candles, so time stays to scale
+      cur.h = Math.max(cur.h, p); cur.l = Math.min(cur.l, p); cur.c = p; cur.v += lam; buy ? cur.buys++ : cur.sells++;
+    }
+    const b = now - now % step;
+    while (cur.t < b && out.length < 2000) { out.push(cur); cur = open(cur.t + step, cur.c); }
+    if (spotSol > 0 && cur.t === b) { cur.c = spotSol; cur.h = Math.max(cur.h, spotSol); cur.l = Math.min(cur.l, spotSol); } // live price
+    out.push(cur);
+    return { list: out.slice(-120), step };
+  }
+  const usdK = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(n >= 10 ? 0 : 2);
+  function fmtV(v) { // v: SOL per token (price) or SOL (market cap), shown in dollars when known
+    const usd = BL.solUsd(), x = cMode === 'mcap' ? v * 1e9 : v, d = usd ? x * usd : x;
+    return cMode === 'mcap' ? (usd ? '$' + usdK(d) : usdK(d) + ' SOL') : (usd ? '$' + BL.tiny(d) : BL.tiny(d) + ' SOL');
+  }
+  function drawChart() {
+    const cv = $('chartCv'); if (!cv || $('p-chart').hidden) return;
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+    const dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const C = candles(); cLast = C; $('cEmpty').hidden = !!C; if (!C) { $('cTip').hidden = true; return; }
+    const L = C.list, n = L.length, padR = 74, padB = 22, volH = 46, top = 12, plotH = H - padB - volH - top - 6, plotW = W - padR;
+    let hi = -Infinity, lo = Infinity, vmax = 0; L.forEach(c => { hi = Math.max(hi, c.h); lo = Math.min(lo, c.l); vmax = Math.max(vmax, c.v); });
+    const mid = (hi + lo) / 2; if (hi - lo < mid * 0.1) { hi = mid * 1.05; lo = mid * 0.95; } // at least ±5%: a 1% wiggle shouldn't look like a crash
+    const pad = (hi - lo) * 0.08; hi += pad; lo = Math.max(0, lo - pad);
+    const y = v => top + (hi - v) / (hi - lo) * plotH, cw = plotW / Math.max(n, 40), x0 = plotW - n * cw, x = i => x0 + i * cw + cw / 2;
+    g.font = '11px system-ui, sans-serif'; g.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) { // grid + price axis
+      const v = lo + (hi - lo) * i / 4, yy = y(v);
+      g.strokeStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW, yy); g.stroke();
+      g.fillStyle = 'rgba(230,220,255,.55)'; g.fillText(fmtV(v), plotW + 6, yy);
+    }
+    const UP = '#2bd67b', DN = '#ff4d6d', bw = Math.max(1, Math.min(14, cw * 0.7));
+    L.forEach((c, i) => {
+      const col = c.c >= c.o ? UP : DN, xx = x(i);
+      if (c.v > 0 && vmax > 0) { g.fillStyle = col + '55'; const vh = c.v / vmax * volH; g.fillRect(xx - bw / 2, H - padB - vh, bw, vh); }
+      g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(xx, y(c.h)); g.lineTo(xx, y(c.l)); g.stroke();
+      const y1 = y(Math.max(c.o, c.c)), y2 = y(Math.min(c.o, c.c)); g.fillStyle = col; g.fillRect(xx - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    });
+    const lastC = L[n - 1], ly = y(lastC.c), lcol = lastC.c >= lastC.o ? UP : DN; // last price line + label
+    g.setLineDash([3, 3]); g.strokeStyle = lcol; g.beginPath(); g.moveTo(0, ly); g.lineTo(plotW, ly); g.stroke(); g.setLineDash([]);
+    g.fillStyle = lcol; g.fillRect(plotW + 2, ly - 9, padR - 4, 18); g.fillStyle = '#120a1f'; g.fillText(fmtV(lastC.c), plotW + 6, ly);
+    const tf = ts => { const d = new Date(ts * 1000); return C.step >= 86400 ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+    g.fillStyle = 'rgba(230,220,255,.55)'; g.textAlign = 'center';
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 90))));
+    let lastX = Infinity;
+    for (let i = n - 1; i >= 0; i -= every) { const lx = Math.min(plotW - 28, Math.max(28, x(i))); if (lastX - lx < 64) continue; g.fillText(tf(L[i].t), lx, H - padB / 2); lastX = lx; }
+    g.textAlign = 'left';
+    if (cHover >= 0 && cHover < n) { // crosshair + details
+      const c = L[cHover], xx = x(cHover);
+      g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(xx, top); g.lineTo(xx, H - padB); g.stroke();
+      const d = new Date(c.t * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      $('cTip').hidden = false;
+      $('cTip').innerHTML = '<b>' + esc(d) + '</b><br>O ' + esc(fmtV(c.o)) + ' · H ' + esc(fmtV(c.h)) + '<br>L ' + esc(fmtV(c.l)) + ' · C ' + esc(fmtV(c.c)) +
+        (c.v ? '<br>Volume ' + sol(c.v, 3) + ' SOL · ' + c.buys + ' buys, ' + c.sells + ' sells' : '<br><span class="muted">No trades</span>');
+    } else $('cTip').hidden = true;
+  }
+  const hoverAt = e => {
+    if (!cLast) return; const r = $('chartCv').getBoundingClientRect(), n = cLast.list.length, plotW = r.width - 74, cw = plotW / Math.max(n, 40);
+    const i = Math.floor((e.clientX - r.left - (plotW - n * cw)) / cw); cHover = i >= 0 && i < n ? i : -1; drawChart();
+  };
+  $('chartCv').addEventListener('pointermove', hoverAt); $('chartCv').addEventListener('pointerdown', hoverAt);
+  $('chartCv').addEventListener('pointerleave', () => { cHover = -1; drawChart(); });
+  window.addEventListener('resize', () => drawChart());
   onWallet(() => { mine(); loadComments(); });
   window.addEventListener('lp-price', () => { if (t) chain(); });
   (async () => {
@@ -494,7 +635,8 @@
     try {
       cfg = await config();
       const d = await getMe('/api/lp/token?mint=' + mint); t = d.token; threshold = d.threshold;
-      $('page').hidden = false; header(); drawAll(d); setSide('buy');
+      $('page').hidden = false; header(); drawAll(d); setSide('buy'); loadChart();
+      setInterval(() => { if (chartOn && !document.hidden) loadChart(); }, 15000);
       const sp = new URLSearchParams(location.search), nw = sp.get('new');
       if (nw) { $('newMsg').hidden = false; $('newMsg').innerHTML = '🚀 Your token is live! Share this page.' + (nw.length > 40 ? ' <a href="https://solscan.io/tx/' + esc(nw) + '" target="_blank" rel="noopener">Launch transaction</a>' : '') +
         (sp.get('hu') === '1' ? '<br>⚡ Your heads-up went out to your followers.' : sp.get('hu') === '0' ? '<br>Your heads-up did not go through. You can send it from the box below.' : ''); }
