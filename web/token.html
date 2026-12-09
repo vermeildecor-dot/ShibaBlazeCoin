@@ -89,6 +89,7 @@
       <div class="colB">
         <div class="card o2" id="tradeBox">
           <div class="side"><button class="btn buy on" id="sBuy" type="button">Buy</button><button class="btn sell" id="sSell" type="button">Sell</button></div>
+          <div id="feeWarn" role="status" aria-live="polite" hidden style="margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,63,164,.55);background:rgba(255,63,164,.12);font-size:14px;line-height:1.4"></div>
           <label for="amt" id="amtLbl" style="margin-top:0">Amount (SOL)</label>
           <input id="amt" inputmode="decimal" placeholder="0.1">
           <div class="quick" id="quick"></div>
@@ -274,7 +275,7 @@
   function setSide(s) {
     side = s; $('sBuy').classList.toggle('on', s === 'buy'); $('sSell').classList.toggle('on', s === 'sell');
     $('amtLbl').textContent = s === 'buy' ? 'Amount (SOL)' : 'Amount ($' + t.symbol + ')'; $('tradeGo').textContent = s === 'buy' ? 'Buy' : 'Sell';
-    $('amt').value = ''; $('quote').innerHTML = ''; drawQuick();
+    $('amt').value = ''; $('quote').innerHTML = ''; drawQuick(); drawFee();
   }
   $('sBuy').addEventListener('click', () => setSide('buy')); $('sSell').addEventListener('click', () => setSide('sell'));
   function raw() {
@@ -295,12 +296,36 @@
       } catch (e) { $('quote').innerHTML = '<span class="bad">' + esc(e.message === 'PoolIsCompleted' ? 'The curve is full.' : 'Could not get a price: ' + e.message) + '</span>'; }
     }, 300);
   }
+  // ---- launch (anti-sniper) fee, shown live: starts at 90% and falls to 1% over about 2 minutes. Worked out from the pool's
+  // own fee schedule (Meteora: fee = cliff × (1 − reduction)^periods passed, exponential mode), which matches Meteora's quotes.
+  const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  function launchFee() {
+    if (!info || Number(info.pool.isMigrated) === 1) return null;
+    const bf = info.config && info.config.poolFees && info.config.poolFees.baseFee; if (!bf) return null;
+    const mode = Number(bf.baseFeeMode), periods = Number(bf.firstFactor), every = Number(bf.secondFactor), red = Number(bf.thirdFactor);
+    const cliff = Number(bf.cliffFeeNumerator.toString()), start = Number(info.pool.activationPoint.toString()), now = Date.now() / 1000;
+    if (mode > 1 || !(periods > 0 && every > 0) || now >= start + periods * every) return null;
+    const n = Math.max(0, Math.floor((now - start) / every)), num = mode === 1 ? cliff * Math.pow(1 - red / 1e4, n) : cliff - n * red;
+    return { pct: num / 1e7, left: Math.max(1, Math.ceil(start + periods * every - now)) };
+  }
+  let feeShown = false;
+  function drawFee() {
+    const f = side === 'buy' && !$('tradeBox').hidden ? launchFee() : null;
+    if (!f) { if (feeShown) { feeShown = false; $('feeWarn').hidden = true; requote(); } return; }
+    feeShown = true; $('feeWarn').hidden = false; $('fee').textContent = f.pct.toFixed(2) + '%';
+    $('feeWarn').innerHTML = (f.pct >= 5 ? '⚠️ <b>Launch fee: ' + f.pct.toFixed(f.pct >= 10 ? 0 : 1) + '% right now.</b> If you buy now, that share of your SOL goes to fees. '
+      : '⏳ <b>Launch fee: ' + f.pct.toFixed(1) + '%</b>, almost back to normal. ') +
+      'It stops sniper bots and drops to <b>1%</b> in <b>' + mmss(f.left) + '</b>.';
+  }
+  setInterval(drawFee, 1000);
   $('amt').addEventListener('input', requote); $('slip').addEventListener('change', requote);
   $('tradeGo').addEventListener('click', async () => {
     if (busy) return;
     if (!S.owner) return tMsg('<span class="bad">Connect a wallet first.</span>');
     const a = raw(); if (a == null) return tMsg('<span class="bad">Enter an amount.</span>');
     if (side === 'sell' && BigInt(a) > bal) return tMsg('<span class="bad">You hold ' + big(tokens(bal)) + ' $' + esc(t.symbol) + '.</span>');
+    const lf = side === 'buy' ? launchFee() : null;
+    if (lf && lf.pct >= 5 && !confirm('The launch fee is ' + lf.pct.toFixed(0) + '% right now (sniper protection), so about ' + lf.pct.toFixed(0) + '% of this buy goes to fees.\n\nIt drops to 1% in ' + mmss(lf.left) + '. Buy anyway?')) return;
     busy = true; $('tradeGo').disabled = true;
     try {
       const q = await LP.quote({ pool: t.pool, amount: a.toString(), sell: side === 'sell', slippageBps: Number($('slip').value) });

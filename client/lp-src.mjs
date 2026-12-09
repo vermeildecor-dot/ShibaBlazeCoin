@@ -78,7 +78,11 @@ export async function quote({ pool, amount, sell, slippageBps = 100, info }) {
   info = info || await poolInfo(pool);
   const q = client.pool.swapQuote({ virtualPool: info.raw, config: info.config, swapBaseForQuote: !!sell, amountIn: bn(amount), slippageBps, hasReferral: true, currentPoint: await nowPoint() });
   const s = x => (x == null ? null : x.toString());
-  return { out: s(q.outputAmount || q.amountOut), minOut: s(q.minimumAmountOut), fee: s(q.tradingFee ?? q.fee?.trading), raw: q };
+  // fee = everything the buyer pays: the trading share (creator + LaunchPad) PLUS Meteora's protocol share and any referral cut.
+  // (Until 2026-12-09 this returned only the trading share, which understated the fee by 20%.)
+  const part = x => (x == null ? 0n : BigInt(x.toString()));
+  const fee = part(q.tradingFee ?? q.fee?.trading) + part(q.protocolFee ?? q.fee?.protocol) + part(q.referralFee ?? q.fee?.referral);
+  return { out: s(q.outputAmount || q.amountOut), minOut: s(q.minimumAmountOut), fee: fee.toString(), raw: q };
 }
 
 export async function buildSwap({ owner, pool, amount, minOut, sell, referral }) {
