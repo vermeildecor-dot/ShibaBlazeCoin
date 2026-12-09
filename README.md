@@ -71,6 +71,7 @@ The files in `web/` are what the site serves:
 | `web/app.js` | `https://launchpad.shibablazecoin.io/launchpad/app.js` | byte-for-byte |
 | `web/create.html` | `https://launchpad.shibablazecoin.io/create` | identical, except for a bot-protection script Cloudflare inserts before `</body>` |
 | `web/token.html` | `https://launchpad.shibablazecoin.io/t/<token address>` | identical, except for the same Cloudflare script |
+| `web/user.html` | `https://launchpad.shibablazecoin.io/u/<wallet address>` | identical, except for the same Cloudflare script |
 
 ## What is not here
 

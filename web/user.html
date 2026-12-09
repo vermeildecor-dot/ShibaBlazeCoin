@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile · Blaze LaunchPad</title>
+<meta name="description" content="A wallet's launches, comments and trades on Blaze LaunchPad.">
+<link rel="icon" type="image/svg+xml" href="/launchpad/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/launchpad/lp.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <header>
+    <a class="brand" id="home" href="/"><img src="/launchpad/logo.svg" alt=""><div><span>Blaze LaunchPad</span><small>by ShibaBlazeCoin</small></div></a>
+    <nav><span data-wallets></span><a class="btn btn-sm" id="launchBtn" href="/launchpad/create">🚀 Launch</a></nav>
+  </header>
+  <div id="err" class="card" hidden></div>
+  <div id="page" hidden>
+    <div class="card prof">
+      <canvas class="avatar" id="avatar" width="64" height="64"></canvas>
+      <div style="flex:1;min-width:0">
+        <h1 style="font-size:clamp(20px,4.5vw,28px)" id="title"></h1>
+        <p class="mono muted" id="addr"></p>
+        <p style="margin-top:4px"><a id="solscan" target="_blank" rel="noopener">View wallet on Solscan ↗</a> · <button class="linkish" id="copy" type="button" style="font-size:14px">copy address</button></p>
+        <p class="muted" style="margin-top:4px"><b id="sFollowers" style="color:var(--text)">0</b> followers · <b id="sFollowing" style="color:var(--text)">0</b> following <span id="flags"></span></p>
+      </div>
+      <div id="followBox"></div>
+    </div>
+    <div class="stats" style="margin-top:12px">
+      <div class="card stat"><small>Tokens launched</small><b id="sLaunched">0</b></div>
+      <div class="card stat"><small>Graduated</small><b id="sGrad">0</b></div>
+      <div class="card stat"><small>Heads-ups (up)</small><b id="sCalls">0</b></div>
+    </div>
+    <p class="card muted" id="record" style="margin-top:12px;font-size:14px"></p>
+    <div class="card" id="vestCard" style="margin-top:12px" hidden></div>
+
+    <div class="ptabs" id="tabs">
+      <button class="btn btn-sm on" data-tab="launches">🚀 Launches</button>
+      <button class="btn btn-sm" data-tab="comments">💬 Comments</button>
+      <button class="btn btn-sm" data-tab="calls"><i class="hu" aria-hidden="true"></i>Heads-ups</button>
+      <button class="btn btn-sm" data-tab="trades">📈 Trades</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div class="card risk">
+    <p><b>Crypto tokens and coins are very risky.</b> A good track record is not a promise about any future token. Blaze LaunchPad does not check, endorse or vouch for any creator. Always do your own research.</p>
+  </div>
+  <footer>Blaze LaunchPad runs on Meteora's Dynamic Bonding Curve program. · <a href="https://shibablazecoin.io">ShibaBlazeCoin</a> · <a href="/launchpad/terms" data-terms>Terms</a></footer>
+</div>
+<script src="/launchpad/lp.js"></script>
+<script src="/launchpad/app.js"></script>
+<script>
+(function () {
+  const { $, esc, short, path, sol, big, ago, api, getMe, mc, sniperTag, followBtn, S, onWallet, signSend } = BL;
+  $('home').href = path('/') || '/'; $('launchBtn').href = path('/create');
+  const wallet = (location.pathname.match(/\/u\/([1-9A-HJ-NP-Za-km-z]{32,44})/) || [])[1];
+  let d = null, tab = 'launches';
+  const tokLink = (mint, name, symbol) => '<a href="' + esc(path('/t/' + mint)) + '">' + esc(name) + '</a> <span style="color:var(--gold);font-weight:800;font-size:12px">$' + esc(symbol) + '</span>';
+  // a simple picture made from the wallet address, so every profile looks different without anyone uploading anything
+  function avatar(w) {
+    let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const g = $('avatar').getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 64);
+    gr.addColorStop(0, 'hsl(' + (h % 360) + ',90%,60%)'); gr.addColorStop(1, 'hsl(' + ((h >> 9) % 360) + ',85%,50%)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 9; i++) if ((h >> i) & 1) { g.fillStyle = 'rgba(18,10,31,.35)'; g.fillRect((i % 3) * 21 + 2, Math.floor(i / 3) * 21 + 2, 18, 18); }
+  }
+  function draw() {
+    let html = '';
+    if (tab === 'launches') html = d.launches.length ? '<div class="grid">' + d.launches.map(t =>
+      '<a class="card tok" href="' + esc(path('/t/' + t.mint)) + '"><img src="/m/' + esc(t.meta) + '.img" alt="" loading="lazy"><div class="t"><b>' + esc(t.name) + '</b><span class="sym">$' + esc(t.symbol) + '</span> ' +
+      (t.migrated ? '<span class="pill p-grad">Graduated</span>' : '') + '<div class="bar"><i style="width:' + Math.min(100, t.reserve / 85e9 * 100).toFixed(1) + '%"></i></div><span class="muted" style="font-size:12px">' +
+      (t.migrated ? 'Trading on Meteora' : sol(t.reserve, 2) + ' / 85 SOL') + ' · ' + ago(t.created) + '</span></div></a>').join('') + '</div>' : '<p class="muted">No launches yet.</p>';
+    if (tab === 'comments') html = d.comments.length ? '<div class="card">' + d.comments.map(c => '<div class="cm"><div class="who">on ' + tokLink(c.mint, c.name, c.symbol) +
+      '<span>' + ago(c.created) + '</span><span>♥ ' + c.likes + '</span></div><p>' + esc(c.body) + '</p></div>').join('') + '</div>' : '<p class="muted">No comments yet.</p>';
+    if (tab === 'trades') html = d.trades.length ? '<div class="card"><table style="width:100%;font-size:14px;border-collapse:collapse">' + d.trades.map(x =>
+      '<tr><td style="padding:6px 0"><b class="' + (x.kind === 'buy' ? 'ok' : 'bad') + '">' + (x.kind === 'buy' ? 'Buy' : 'Sell') + '</b></td><td>' + tokLink(x.mint, x.name, x.symbol) + (x.sniper ? ' ' + sniperTag : '') + '</td><td style="text-align:right">' + sol(x.sol, 4) + ' SOL</td><td style="text-align:right"><a href="https://solscan.io/tx/' + esc(x.sig) + '" target="_blank" rel="noopener">' + ago(x.created) + '</a></td></tr>').join('') + '</table></div>'
+      : '<p class="muted">No trades on Blaze LaunchPad yet.</p>';
+    if (tab === 'calls') html = d.calls.length ? '<div class="card feed calls" style="max-height:none">' + d.calls.map(c => {
+      const x = c.at_call ? c.now_mcap / c.at_call : 0;
+      return '<div class="fi"><span class="fw"><i class="hu" aria-hidden="true"></i>' + tokLink(c.mint, c.name, c.symbol) + ' heads-up at <b>' + mc(c.at_call) + '</b> · now ' + mc(c.now_mcap) + (c.migrated ? ' 🎓' : '') +
+        ' <span class="' + (x >= 1 ? 'up' : 'down') + '">' + x.toFixed(2) + 'x</span></span><span class="muted fa">' + ago(c.created) + '</span></div>';
+    }).join('') + '</div><p class="muted" style="font-size:12px;margin-top:6px">"Now" is the market cap we last read for that token (refreshed every few minutes).</p>' : '<p class="muted">No heads-ups yet.</p>';
+    $('list').innerHTML = html;
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('#tabs .btn').forEach(x => x.classList.toggle('on', x === b)); tab = b.dataset.tab; draw();
+  });
+  function head() {
+    $('sFollowers').textContent = d.stats.followers; $('sFollowing').textContent = d.stats.following;
+    $('flags').innerHTML = (d.flags.serial ? ' <span class="badge b-flag" title="Launched 3 or more tokens here and none graduated">⚠️ many launches, none graduated</span>' : '') +
+      (d.flags.sniper ? ' <span class="badge b-snipe" title="Bought in the first 2 minutes of ' + d.stats.snipes + ' launches">⚡ frequent sniper</span>' : '') +
+      (d.stats.likes ? ' · ♥ ' + big(d.stats.likes) + ' likes' : '');
+    $('followBox').innerHTML = S.owner === wallet ? '<a class="btn btn-sm" href="' + esc(path('/messages')) + '">✉️ My messages</a>' : followBtn(wallet, d.isFollowing) + ' <a class="btn btn-sm" href="' + esc(path('/messages')) + '?with=' + esc(wallet) + '">✉️ Message</a>';
+  }
+  // ---- My vested tokens: only on your own profile. Each launch's 3% (30M) is locked in Jupiter Lock at graduation and
+  // unlocks monthly for 6 months; before graduation the row is greyed out. Same code as the token page (LP.vestingInfo / buildVestingClaim).
+  let vestBusy = false;
+  const tk = raw => Number(raw) / 1e6;
+  async function vest() {
+    const box = $('vestCard');
+    if (S.owner !== wallet || !d || !d.launches.length) { box.hidden = true; return; }
+    const rows = await Promise.all(d.launches.map(async t => {
+      if (!t.migrated) return { t, v: null };
+      try { return { t, v: await LP.vestingInfo(t.pool) }; } catch (e) { return { t, v: null, err: true }; }
+    }));
+    const total = rows.reduce((n, r) => n + (r.v ? BigInt(r.v.claimable) : 0n), 0n);
+    box.innerHTML = '<b>🔒 My vested tokens</b><p class="muted" style="font-size:13px;margin-top:4px">For each token you launch you get 3% of its supply (30M tokens), locked at graduation and unlocked monthly for 6 months. ' +
+      'Unclaimed tokens stay safe in the lock until you claim them.</p>' +
+      '<div style="margin-top:8px">' + rows.map(({ t, v, err }) => {
+        const name = '<a href="' + esc(path('/t/' + t.mint)) + '">' + esc(t.name) + '</a> <span style="color:var(--gold);font-weight:800;font-size:12px">$' + esc(t.symbol) + '</span>';
+        if (!t.migrated || !v) {
+          const why = err ? 'Couldn\'t read the lock just now. Refresh to try again.' : t.migrated ? 'Lock not found yet. It appears a moment after graduation.' : 'Unlocks after graduation · ' + sol(t.reserve, 2) + ' / 85 SOL';
+          return '<div class="vrow" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);opacity:.45">' +
+            '<span>' + name + '<br><span class="muted" style="font-size:12px">' + why + '</span></span>' +
+            '<button class="btn btn-sm" type="button" disabled title="Available once this token graduates">Claim</button></div>';
+        }
+        const when = v.nextUnlock ? new Date(v.nextUnlock * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+        const can = BigInt(v.claimable) > 0n;
+        return '<div class="vrow" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)">' +
+          '<span>' + name + '<br><span class="muted" style="font-size:12px">' + big(tk(v.claimed)) + ' of ' + big(tk(v.total)) + ' claimed · ' + v.periodsDone + ' of ' + v.periods + ' unlocks' +
+          (v.nextUnlock ? ' · next ' + esc(when) : BigInt(v.claimed) >= BigInt(v.total) ? ' · all claimed 🎉' : '') + '</span><br>Ready: <b>' + big(tk(v.claimable)) + '</b></span>' +
+          '<button class="btn btn-sm btn-fire" type="button" data-vest="' + esc(t.pool) + '"' + (can ? '' : ' disabled') + '>Claim</button></div>';
+      }).join('') + '</div>' +
+      (total > 0n ? '<p style="margin-top:8px;font-size:14px">Total ready to claim: <b>' + big(tk(total)) + ' tokens</b></p>' : '') +
+      '<p id="vestMsg" style="margin-top:6px;font-size:13px"></p>';
+    box.hidden = false;
+  }
+  $('vestCard').addEventListener('click', async e => {
+    const b = e.target.closest('[data-vest]'); if (!b || b.disabled || vestBusy) return;
+    vestBusy = true; b.disabled = true; const msg = h => { if ($('vestMsg')) $('vestMsg').innerHTML = h; };
+    try { const tx = await LP.buildVestingClaim({ recipient: S.owner, pool: b.dataset.vest }); const sig = await signSend(tx, m => msg(m));
+      await vest(); msg('<span class="ok">✅ Vested tokens claimed. <a href="https://solscan.io/tx/' + esc(sig) + '" target="_blank" rel="noopener">View</a></span>'); }
+    catch (er) { msg('<span class="bad">⚠️ ' + esc(er.message || er) + '</span>'); b.disabled = false; }
+    vestBusy = false;
+  });
+  onWallet(async () => { try { d = await getMe('/api/lp/profile?wallet=' + wallet); head(); vest(); } catch (e) {} });
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(wallet).then(() => { $('copy').textContent = 'copied'; }));
+  (async () => {
+    if (!wallet) { $('err').hidden = false; $('err').textContent = 'No wallet address in the link.'; return; }
+    try {
+      d = await getMe('/api/lp/profile?wallet=' + wallet);
+      document.title = short(wallet) + ' · Blaze LaunchPad';
+      $('page').hidden = false; avatar(wallet);
+      $('title').textContent = short(wallet); $('addr').textContent = wallet; $('solscan').href = 'https://solscan.io/account/' + wallet;
+      $('sLaunched').textContent = d.stats.launched; $('sGrad').textContent = d.stats.graduated; $('sCalls').textContent = d.stats.calls + ' (' + d.stats.callWins + ')';
+      head();
+      $('record').innerHTML = d.stats.launched
+        ? '📋 Track record: <b>' + d.stats.graduated + ' of ' + d.stats.launched + '</b> tokens launched by this wallet reached graduation. First launch ' + ago(d.stats.firstLaunch) + '.'
+        : '📋 This wallet hasn\'t launched a token on Blaze LaunchPad.';
+      draw(); vest();
+    } catch (e) { $('err').hidden = false; $('err').innerHTML = '<span class="bad">⚠️ ' + esc(e.message) + '</span>'; }
+  })();
+})();
+</script>
+</body>
+</html>
