@@ -68,7 +68,8 @@
   function drawWallets() {
     document.querySelectorAll('[data-wallets]').forEach(box => {
       if (S.owner) {
-        box.innerHTML = '<span class="muted">Wallet <b class="mono">' + esc(short(S.owner)) + '</b></span> <button class="btn btn-sm" type="button" data-disc>Disconnect</button>';
+        // the wallet chip opens your own profile (your launches, and the 🔒 My vested tokens claims)
+        box.innerHTML = '<a class="btn btn-sm" href="' + esc(path('/u/' + S.owner)) + '" title="My profile: launches and vested tokens">👤 <b class="mono">' + esc(short(S.owner)) + '</b></a> <button class="btn btn-sm" type="button" data-disc>Disconnect</button>';
         return;
       }
       // on a phone's normal browser there is no wallet to connect: offer to reopen this exact page inside the wallet app's browser

@@ -215,7 +215,9 @@
       const unclaimed = Number(info.pool.creatorQuoteFee.toString());
       h += '<p style="margin-top:8px">🎉 You created this token. Your unclaimed trading fees: <b>' + sol(unclaimed, 6) + ' SOL</b></p>' +
         '<button class="btn btn-sm btn-fire" id="claimBtn" type="button"' + (unclaimed > 0 ? '' : ' disabled') + '>Claim my fees</button>' +
-        '<div id="vestBox" style="margin-top:12px"><p class="muted" style="font-size:12px">Your 3% creator tokens (30M $' + esc(t.symbol) + ') unlock monthly for 6 months after graduation. You claim them here once they unlock.</p></div>';
+        '<div id="vestBox" style="margin-top:12px"><p class="muted" style="font-size:12px">Your 3% creator tokens (30M $' + esc(t.symbol) + ') unlock monthly for 6 months after graduation. You claim them here once they unlock, or for all your tokens at once on <a href="' + esc(path('/u/' + S.owner)) + '">your profile</a>.</p>' +
+        '<button class="btn btn-sm" type="button" disabled style="margin-top:6px;opacity:.45" title="Available once this token graduates">🔒 Claim vested tokens</button>' +
+        '<span class="muted" style="font-size:12px;margin-left:6px">Unlocks after graduation</span></div>';
       if (!t.migrated) h += '<div class="devcall" id="devCall"><b><i class="hu" aria-hidden="true"></i>Give your followers a heads-up</b>' +
         '<p class="muted" style="font-size:13px;margin-top:4px">Tell them why you launched it and what\'s next.</p>' +
         '<button class="btn btn-sm btn-fire" type="button" id="devCallBtn" data-callme style="margin-top:8px"><i class="hu" aria-hidden="true"></i>Heads-up on my token</button>' +
