@@ -77,12 +77,12 @@
           <div id="p-trades" hidden><div id="trades" class="muted"></div>
             <p class="muted" style="font-size:12px;margin-top:8px">Every trade is read from Solana, including bots that never visit this site. ⚡ sniper = bought in the first 2 minutes after launch.</p></div>
           <div id="p-chart">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-              <span id="cRes" style="display:flex;gap:4px;flex-wrap:wrap"></span>
-              <span id="cMode" style="display:flex;gap:4px;margin-left:auto"><button class="btn btn-sm on" type="button" data-cm="price">Price</button><button class="btn btn-sm" type="button" data-cm="mcap">MCap</button></span>
+            <div class="cbar">
+              <span id="cRes"></span>
+              <span id="cMode"><button class="btn btn-sm on" type="button" data-cm="price">Price</button><button class="btn btn-sm" type="button" data-cm="mcap">MCap</button></span>
             </div>
             <div style="position:relative">
-              <canvas id="chartCv" role="img" aria-label="Price chart" style="width:100%;height:340px;display:block;border-radius:16px;background:var(--card);touch-action:pan-y;cursor:crosshair"></canvas>
+              <canvas id="chartCv" role="img" aria-label="Price chart" style="width:100%;display:block;border-radius:16px;background:var(--card);touch-action:pan-y;cursor:crosshair"></canvas>
               <div id="cTip" hidden style="position:absolute;top:8px;left:8px;padding:6px 8px;border-radius:10px;background:rgba(20,10,36,.92);border:1px solid rgba(255,255,255,.12);font-size:12px;line-height:1.45;pointer-events:none"></div>
               <div id="cEmpty" hidden class="muted" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">No trades yet. The chart starts with the first buy.</div>
             </div>
@@ -550,7 +550,7 @@
 
   // ---- our own price chart (added 2026-12-09): candles built in the browser from /api/lp/chart (every recorded trade,
   // launch fee taken out) plus the curve's live price for the newest candle. No outside service, so it loads instantly.
-  let chartOn = true, chartPts = null, chartAt = 0, cRes = 0, cMode = 'price', spotSol = 0, cHover = -1, cLast = null;
+  let chartOn = true, chartPts = null, chartAt = 0, cRes = 0, cMode = 'price', spotSol = 0, cHover = -1, cLast = null, padRNow = 74;
   const RES = [[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1D']];
   $('cRes').innerHTML = '<button class="btn btn-sm on" type="button" data-cr="0">Auto</button>' + RES.map(([s, n]) => '<button class="btn btn-sm" type="button" data-cr="' + s + '">' + n + '</button>').join('');
   $('cRes').addEventListener('click', e => { const b = e.target.closest('[data-cr]'); if (!b) return; cRes = Number(b.dataset.cr); $('cRes').querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x === b)); drawChart(); });
@@ -558,10 +558,11 @@
   async function loadChart() {
     try { const r = await fetch('/api/lp/chart?mint=' + mint); const j = await r.json(); if (Array.isArray(j.pts)) { chartPts = j.pts; chartAt = Date.now(); drawChart(); } } catch (e) {}
   }
-  function candles() {
+  function candles(maxC = 120) {
     const pts = chartPts || []; if (!pts.length) return null;
     const now = Math.floor(Date.now() / 1000), span = Math.max(60, now - pts[0][0]);
-    const step = cRes || (RES.find(([s]) => span / s <= 80) || RES[RES.length - 1])[0];
+    // Auto: the smallest timeframe whose whole history fits in the candles this screen can show
+    const step = cRes || (RES.find(([s]) => span / s <= Math.min(80, maxC - 2)) || RES[RES.length - 1])[0];
     const out = []; let cur = null;
     const open = (b, prev) => ({ t: b, o: prev, h: prev, l: prev, c: prev, v: 0, buys: 0, sells: 0 });
     for (const [ts, p, lam, buy] of pts) {
@@ -586,11 +587,18 @@
     const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
     const dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const C = candles(); cLast = C; $('cEmpty').hidden = !!C; if (!C) { $('cTip').hidden = true; return; }
-    const L = C.list, n = L.length, padR = 74, padB = 22, volH = 46, top = 12, plotH = H - padB - volH - top - 6, plotW = W - padR;
+    // narrow screens show fewer, wider candles (at least ~5px each) instead of 120 hairlines
+    const maxC = Math.min(120, Math.max(24, Math.floor((W - 60) / 5)));
+    const C0 = candles(maxC); $('cEmpty').hidden = !!C0; if (!C0) { cLast = null; $('cTip').hidden = true; return; }
+    const C = { ...C0, list: C0.list.slice(-maxC) }; cLast = C;
+    const L = C.list, n = L.length, padB = 22, volH = W < 420 ? 34 : 46, top = 12, plotH = H - padB - volH - top - 6;
     let hi = -Infinity, lo = Infinity, vmax = 0; L.forEach(c => { hi = Math.max(hi, c.h); lo = Math.min(lo, c.l); vmax = Math.max(vmax, c.v); });
     const mid = (hi + lo) / 2; if (hi - lo < mid * 0.1) { hi = mid * 1.05; lo = mid * 0.95; } // at least ±5%: a 1% wiggle shouldn't look like a crash
     const pad = (hi - lo) * 0.08; hi += pad; lo = Math.max(0, lo - pad);
+    // price column only as wide as its longest label (phones need every pixel for the candles)
+    g.font = '11px system-ui, sans-serif';
+    const padR = Math.min(84, Math.max(52, 12 + Math.ceil(Math.max(...[0, 1, 2, 3, 4].map(i => g.measureText(fmtV(lo + (hi - lo) * i / 4)).width), g.measureText(fmtV(L[n - 1].c)).width))));
+    padRNow = padR; const plotW = W - padR;
     const y = v => top + (hi - v) / (hi - lo) * plotH, cw = plotW / Math.max(n, 40), x0 = plotW - n * cw, x = i => x0 + i * cw + cw / 2;
     g.font = '11px system-ui, sans-serif'; g.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) { // grid + price axis
@@ -624,7 +632,7 @@
     } else $('cTip').hidden = true;
   }
   const hoverAt = e => {
-    if (!cLast) return; const r = $('chartCv').getBoundingClientRect(), n = cLast.list.length, plotW = r.width - 74, cw = plotW / Math.max(n, 40);
+    if (!cLast) return; const r = $('chartCv').getBoundingClientRect(), n = cLast.list.length, plotW = r.width - padRNow, cw = plotW / Math.max(n, 40);
     const i = Math.floor((e.clientX - r.left - (plotW - n * cw)) / cw); cHover = i >= 0 && i < n ? i : -1; drawChart();
   };
   $('chartCv').addEventListener('pointermove', hoverAt); $('chartCv').addEventListener('pointerdown', hoverAt);
