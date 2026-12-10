@@ -530,7 +530,9 @@
     }
     if (!r) return;
     if (!confirm('Report this comment as spam, a scam or abuse?')) return;
-    await api('/api/lp/report', { id: Number(r.dataset.report) }).catch(() => {}); r.textContent = 'reported'; r.disabled = true;
+    // reports count per signed-in wallet (security fix 2026-12-09), so one person can't hide comments by switching networks
+    try { await authed('/api/lp/report', { id: Number(r.dataset.report) }); r.textContent = 'reported'; r.disabled = true; }
+    catch (err) { if (!/cancel|reject|declin/i.test(err.message || '')) alert(err.message || 'That report could not be sent.'); }
   });
   document.addEventListener('click', e => { if (e.target.id === 'cancelReply') setReply(0); });
   $('cForm').addEventListener('submit', async e => {
